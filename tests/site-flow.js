@@ -19,18 +19,25 @@ const fails = []; const ok = (c, m) => { console.log(`${c ? '✔' : '✗'} ${m}`
 // 1. 가입 신청서
 const email = `flow${Date.now()}@test.kr`;
 await go(BASE + '/apply/');
-await ev(`(() => { const f = document.querySelector('#apply-form'); f.name.value = '흐름테스트'; f.email.value = '${email}'; f.hours_weekday.value = '주중 5시간'; f.querySelector('[name=interests][value="S-02"]').checked = true; f.side_job_check.value = 'yes'; f.want_group.value = 'challenge'; f.project_idea.value = 'AI로 상세페이지 만들기'; f.consent_privacy.checked = true; return true; })()`);
+ok(await ev(`(() => { const f = document.querySelector('#apply-form'); return !f.hours_weekday && !f.experience && !f.why_group && !f.side_job_check && !f.can_attend && !f.give && !f.consent_public && !!f.age && !!f.region && !!f.strengths; })()`), '신청서 문항이 바뀌었다 (나이·활동 지역·장점 추가, 예전 문항 삭제)');
+ok(await ev(`document.body.innerText.includes('기타 하고 싶은 말 또는 궁금한 점 (선택)') && document.body.innerText.includes('개인정보 수집·이용에 동의합니다. (필수)') && !document.body.innerText.includes('만 14세 이상이며')`), '문구가 바뀌었다');
+await ev(`(() => { const f = document.querySelector('#apply-form'); f.name.value = '흐름테스트'; f.email.value = '${email}'; f.age.value = '12'; f.region.value = '서울 마포구'; f.querySelector('[name=interests][value="S-02"]').checked = true; f.want_group.value = 'challenge'; f.project_idea.value = 'AI로 상세페이지 만들기'; f.strengths.value = '엑셀 정리를 잘합니다'; f.consent_privacy.checked = true; return true; })()`);
 await ev(`document.querySelector('#apply-form button[type=submit]').click()`);
-await wait(700);
-ok(await ev(`document.querySelector('.form-msg').textContent.includes('결과 공개')`), '결과 공개 동의 없이 보내면 막는다');
-await ev(`(() => { document.querySelector('[name=consent_public]').checked = true; document.querySelector('#apply-form button[type=submit]').click(); })()`);
+await wait(500);
+ok(await ev(`document.querySelector('.form-msg').textContent.includes('만 14세 미만')`), '만 14세 미만이면 막는다');
+await ev(`(() => { const f = document.querySelector('#apply-form'); f.age.value = '34'; const etc = f.querySelector('[name=interests][value=etc]'); etc.click(); return true; })()`);
+ok(await ev(`!document.querySelector('[name=interest_other]').hidden`), '관심 분야 기타를 고르면 직접 입력칸이 보인다');
+await ev(`document.querySelector('#apply-form button[type=submit]').click()`);
+await wait(500);
+ok(await ev(`document.querySelector('.form-msg').textContent.includes('기타 관심 분야')`), '기타를 고르고 비워 두면 막는다');
+await ev(`(() => { document.querySelector('[name=interest_other]').value = '반려동물'; document.querySelector('#apply-form button[type=submit]').click(); })()`);
 await wait(1200);
 ok(await ev(`!document.querySelector('.apply-done').hidden`), '신청서 제출 후 완료 안내가 보인다');
 const login = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@machal.kr', password: 'adminpass1' }) });
 const token = login.headers.getSetCookie().find(c => c.startsWith('machal_session=')).match(/machal_session=([^;]+)/)[1];
 const apps = await (await fetch(BASE + '/api/admin/applications?status=pending', { headers: { cookie: 'machal_session=' + token } })).json();
 const app = apps.find(a => a.email === email);
-ok(app && app.form.interests === 'S-02' && app.form.side_job_check === 'yes' && app.form.want_group === 'challenge' && app.form.project_idea, '운영 화면에서 신청서 내용(관심 있는 그룹 포함)이 그대로 보인다');
+ok(app && app.form.age === 34 && app.form.region === '서울 마포구' && app.form.interests === 'S-02,etc' && app.form.interest_other === '반려동물' && app.form.strengths && app.form.want_group === 'challenge' && app.form.project_idea, '운영 화면에서 신청서 내용(나이·지역·기타 관심 분야·장점)이 그대로 보인다');
 
 // 2. 예전 해시 주소
 await go(BASE + '/#/login');

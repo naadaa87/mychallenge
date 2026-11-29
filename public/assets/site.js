@@ -137,6 +137,11 @@
     const KEY = 'machal_apply_draft';
     // 쓰다 만 내용은 이 브라우저에만 임시 저장한다
     try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) for (const [k, v] of Object.entries(d)) { const els = form.elements[k]; if (!els) continue; if (els.length && els[0] && els[0].type === 'checkbox') $$(`[name="${k}"]`, form).forEach(c => { c.checked = (v || []).includes(c.value); }); else if (els.type !== 'checkbox') els.value = v; } } catch {}
+    // 관심 분야 '기타'를 고르면 직접 입력칸을 보여 준다
+    const other = form.querySelector('[data-other]');
+    const otherInput = other && form.elements[other.dataset.other];
+    const syncOther = () => { if (!otherInput) return; otherInput.hidden = !other.checked; if (other.checked && document.activeElement === other) otherInput.focus(); };
+    if (other) { other.addEventListener('change', syncOther); syncOther(); }
     const collect = () => {
       const o = {};
       for (const el of form.elements) {
@@ -146,7 +151,7 @@
       }
       return o;
     };
-    form.addEventListener('input', () => { try { const d = collect(); delete d.consent_privacy; delete d.consent_public; localStorage.setItem(KEY, JSON.stringify(d)); } catch {} });
+    form.addEventListener('input', () => { try { const d = collect(); delete d.consent_privacy; localStorage.setItem(KEY, JSON.stringify(d)); } catch {} });
     form.addEventListener('submit', async e => {
       e.preventDefault();
       msg.textContent = '';
@@ -154,8 +159,11 @@
       const bad = (text, name) => { msg.textContent = text; const el = name && form.elements[name]; if (el && el.focus) el.focus(); };
       if (!d.name) return bad('이름을 적어 주세요', 'name');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '')) return bad('이메일 형식을 확인해 주세요', 'email');
+      const age = Number(d.age);
+      if (!d.age || !Number.isInteger(age) || age < 1 || age > 120) return bad('나이를 숫자로 적어 주세요', 'age');
+      if (age < 14) return bad('만 14세 미만은 회원 신청을 할 수 없습니다', 'age');
+      if ((d.interests || []).includes('etc') && !d.interest_other) return bad('기타 관심 분야를 적어 주세요', 'interest_other');
       if (!d.consent_privacy) return bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다', 'consent_privacy');
-      if (!d.consent_public) return bad('결과 공개 원칙에 동의해야 신청할 수 있습니다', 'consent_public');
       d.interests = (d.interests || []).join(',');
       const btn = $('button[type="submit"]', form); btn.disabled = true; const old = btn.textContent; btn.textContent = '보내는 중…';
       try {

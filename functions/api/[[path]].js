@@ -126,14 +126,19 @@ on('POST', '/apply', async ({ db, request, settings }) => {
   const b = await readJson(request);
   must(b.name, '이름'); must(b.email, '이메일');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) throw bad('이메일 형식을 확인해 주세요');
+  const age = Number(String(b.age ?? '').trim());
+  if (!String(b.age ?? '').trim() || !Number.isInteger(age) || age < 1 || age > 120) throw bad('나이를 숫자로 적어 주세요');
+  if (age < 14) throw bad('만 14세 미만은 회원 신청을 할 수 없습니다');
   if (!b.consent_privacy) throw bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다');
-  if (!b.consent_public) throw bad('결과 공개 원칙에 동의해야 신청할 수 있습니다');
   const dup = await one(db, "SELECT id FROM applications WHERE email = ? AND status = 'pending'", b.email.toLowerCase());
   if (dup) throw bad('이미 접수된 신청이 있습니다. 운영본부의 연락을 기다려 주세요');
   const form = {};
-  for (const k of ['job', 'years', 'hours_weekday', 'hours_weekend', 'experience', 'interests', 'why_group', 'want_group', 'project_idea', 'side_job_check', 'consent_public', 'can_attend', 'give', 'referrer', 'question']) form[k] = str(b[k], 1000);
+  // v2.4 신청서 문항: 나이·활동 지역·관심 분야(기타 직접 입력)·자신 있는 능력. 예전 문항(가능 시간, 경험 등)은 받지 않는다.
+  form.age = age;
+  for (const k of ['region', 'job', 'interests', 'interest_other', 'want_group', 'project_idea', 'strengths', 'referrer', 'question']) form[k] = str(b[k], 1000);
+  if (!String(form.interests || '').split(',').includes('etc')) form.interest_other = null;
   const id = await insert(db, 'INSERT INTO applications (name, email, phone, form) VALUES (?,?,?,?)', str(b.name, 50), b.email.toLowerCase(), str(b.phone, 30), J(form));
-  await recordConsents(db, request, 'application', id, ['privacy', 'public_results']);
+  await recordConsents(db, request, 'application', id, ['privacy']);
   await notifyStaff(db, '새 가입 신청', `${b.name}님이 지원했습니다.`, '#/admin/applications');
   return { ok: true, id };
 });
@@ -174,7 +179,7 @@ on('POST', '/auth/register', async ({ db, request }) => {
   const dup = await one(db, 'SELECT id FROM users WHERE email = ?', app.email);
   if (dup) throw bad('이미 가입된 이메일입니다');
   const form = parseJ(app.form, {});
-  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)", app.email, await hashPassword(b.password), str(b.name, 50), str(b.nickname, 30), str(b.phone || app.phone, 30), str(form.interests, 200));
+  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)", app.email, await hashPassword(b.password), str(b.name, 50), str(b.nickname, 30), str(b.phone || app.phone, 30), str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200));
   await run(db, "UPDATE applications SET status = 'joined' WHERE id = ?", app.id);
   await recordConsents(db, request, 'user', id, ['terms', 'privacy']);
   await run(db, "INSERT INTO level_history (user_id, from_level, to_level, reason) VALUES (?, NULL, 'L0', '가입')", id);

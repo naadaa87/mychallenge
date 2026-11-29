@@ -1,5 +1,5 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 node scripts/build-site.mjs 를 실행하세요.
-export const ASSET_VERSION = "559635f8";
+export const ASSET_VERSION = "9991c7df";
 export const ROUTES = [
  {
   "path": "/",
@@ -69,7 +69,7 @@ export const ROUTES = [
   "priority": 0.8,
   "title": "회원 신청: 사이드프로젝트 커뮤니티 마이챌린지에 함께하기 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌) 회원 신청 페이지입니다. 신청서를 보내면 운영진이 3일 안에 확인하고 초대 코드를 이메일로 보내 드립니다. 경력이나 실적은 심사 기준이 아닙니다.",
-  "h": "1dc308e093a3"
+  "h": "89cbce7fb74b"
  },
  {
   "path": "/guide/",
@@ -94,7 +94,7 @@ export const ROUTES = [
   "priority": 0.3,
   "title": "개인정보처리방침 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌)가 가입 신청과 회원 활동 과정에서 처리하는 개인정보의 항목, 목적, 보유 기간, 위탁과 국외 이전, 정보주체의 권리와 행사 방법, 안전성 확보 조치를 안내합니다.",
-  "h": "59b0b65924ff"
+  "h": "b84f8777a245"
  },
  {
   "path": "/terms/",

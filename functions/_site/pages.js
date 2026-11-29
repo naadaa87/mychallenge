@@ -586,13 +586,14 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
 
   // ── 회원 신청
   const applyCrumbs = [['홈', '/'], ['회원 신청', '/apply/']];
-  const interestChecks = Object.entries(FIELDS).map(([k, v]) => `<label class="chk"><input type="checkbox" name="interests" value="${k}"><span>${v}</span></label>`).join('');
+  const interestChecks = Object.entries(FIELDS).map(([k, v]) => `<label class="chk"><input type="checkbox" name="interests" value="${k}"><span>${v}</span></label>`).join('')
+    + `<label class="chk"><input type="checkbox" name="interests" value="etc" data-other="interest_other"><span>기타</span></label>`;
   pages.push({
     path: '/apply/', slug: 'apply',
     title: '회원 신청: 사이드프로젝트 커뮤니티 마이챌린지에 함께하기',
     description: '마이챌린지(마챌) 회원 신청 페이지입니다. 신청서를 보내면 운영진이 3일 안에 확인하고 초대 코드를 이메일로 보내 드립니다. 경력이나 실적은 심사 기준이 아닙니다.',
     crumbs: applyCrumbs,
-    body: `${h.pageHero('회원 신청', '마이챌린지 회원 신청', '솔직하게 적어 주세요. 경력이나 실적은 심사 기준이 아니고, 쓸 수 있는 시간과 함께하는 방식에 대한 생각을 봅니다.', applyCrumbs, '', { name: 'ph-apply', alt: '운영진이 문을 열고 노트를 든 새 회원들을 맞이하는 모습' })}
+    body: `${h.pageHero('회원 신청', '마이챌린지 회원 신청', '솔직하게 적어 주세요. 경력이나 실적은 심사 기준이 아닙니다. 관심사와 해 보고 싶은 것, 함께할 때 보탤 수 있는 점을 봅니다.', applyCrumbs, '', { name: 'ph-apply', alt: '운영진이 문을 열고 노트를 든 새 회원들을 맞이하는 모습' })}
 <div class="wrap apply-layout">
 <div class="apply-main">
   <p class="round-note" data-live="round" hidden></p>
@@ -604,37 +605,32 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
         <label class="f"><span>이메일 <i>*</i></span><input name="email" type="email" required autocomplete="email" placeholder="example@email.com"><small>가입할 때 같은 이메일을 씁니다</small></label>
       </div>
       <div class="f-row">
+        <label class="f"><span>나이 <i>*</i></span><input name="age" type="number" inputmode="numeric" min="14" max="99" required placeholder="만 나이, 숫자만"><small>만 14세 이상부터 신청할 수 있습니다</small></label>
+        <label class="f"><span>활동 지역</span><input name="region" autocomplete="address-level2" placeholder="예: 서울 마포구, 경기 성남시"><small>정기모임과 오프라인 그룹을 정할 때 참고합니다</small></label>
+      </div>
+      <div class="f-row">
         <label class="f"><span>연락처</span><input name="phone" autocomplete="tel" placeholder="010-0000-0000"></label>
         <label class="f"><span>추천인</span><input name="referrer" placeholder="회원 닉네임 또는 이메일"></label>
       </div>
     </fieldset>
-    <fieldset><legend>시간과 관심사</legend>
-      <div class="f-row">
-        <label class="f"><span>지금 하는 일</span><input name="job" placeholder="직장인 · 자영업 · 프리랜서 · 학생 등"></label>
-        <label class="f"><span>주중·주말에 쓸 수 있는 시간</span><input name="hours_weekday" placeholder="예: 주중 저녁 5시간, 주말 4시간"></label>
-      </div>
-      <div class="f"><span>관심 분야 (여러 개 고를 수 있습니다)</span><div class="chk-row">${interestChecks}</div></div>
+    <fieldset><legend>하는 일과 관심사</legend>
+      <label class="f"><span>지금 하는 일</span><input name="job" placeholder="직장인 · 자영업 · 프리랜서 · 학생 등"></label>
+      <div class="f"><span>관심 분야 (여러 개 고를 수 있습니다)</span><div class="chk-row">${interestChecks}</div>
+        <input name="interest_other" class="other-input" maxlength="100" placeholder="기타 관심 분야 (예: 교육, 반려동물, 여행)" hidden></div>
       <label class="f"><span>먼저 해 보고 싶은 것</span><select name="want_group"><option value="">선택</option><option value="meetup">우선 정기모임에 나와 보고 싶다</option><option value="study">학습그룹에서 함께 공부하고 싶다</option><option value="challenge">도전그룹으로 프로젝트를 해 보고 싶다</option><option value="both">둘 다 해 보고 싶다</option></select></label>
     </fieldset>
     <fieldset><legend>생각을 듣고 싶은 것</legend>
-      <label class="f"><span>사이드프로젝트를 해 본 적이 있나요? 결과는 어땠나요?</span><textarea name="experience" rows="4" placeholder="해 본 적이 없어도 괜찮습니다. 없다면 그 이유를 적어 주셔도 좋습니다."></textarea></label>
       <label class="f"><span>마챌에서 배우고 싶은 것, 함께 도전해 보고 싶은 프로젝트</span><textarea name="project_idea" rows="3" placeholder="예: AI로 상세페이지 만드는 법을 배우고 싶다 / 동네 가게 SNS 대행을 같이 해 볼 사람을 찾는다"></textarea></label>
-      <label class="f"><span>그룹으로 하면 좋은 점과 걱정되는 점을 한 가지씩</span><textarea name="why_group" rows="3"></textarea></label>
-      <div class="f-row">
-        <label class="f"><span>회사 규정상 겸업 제한이 있는지 확인하셨나요?</span><select name="side_job_check"><option value="">선택</option><option value="yes">확인했고 문제 없음</option><option value="partial">일부 제한이 있음 (가입 후 상의)</option><option value="no">아직 확인하지 않음</option><option value="na">해당 없음 (직장인이 아님)</option></select></label>
-        <label class="f"><span>정기모임·성과발표회 같은 오프라인 모임에 나올 수 있나요?</span><select name="can_attend"><option value="">선택</option><option value="yes">대부분 참석 가능</option><option value="some">절반 정도</option><option value="no">당분간 온라인만</option></select></label>
-      </div>
-      <label class="f"><span>마챌에 줄 수 있는 것 한 가지</span><input name="give" placeholder="예: 디자인 피드백, 엑셀 정리, 사진 촬영, 발제 주제, 모임 장소"></label>
-      <label class="f"><span>운영진에게 묻고 싶은 것 (선택)</span><textarea name="question" rows="2"></textarea></label>
+      <label class="f"><span>내가 자신 있는 능력, 또는 나의 장점</span><textarea name="strengths" rows="3" placeholder="예: 엑셀로 숫자 정리를 잘한다, 처음 보는 사람과도 금방 친해진다, 사진을 잘 찍는다"></textarea></label>
+      <label class="f"><span>기타 하고 싶은 말 또는 궁금한 점 (선택)</span><textarea name="question" rows="2"></textarea></label>
     </fieldset>
     <fieldset class="consent"><legend>동의</legend>
       <div class="privacy-summary">
         <b>개인정보 수집·이용 안내</b>
-        <dl><dt>목적</dt><dd>가입 심사, 초대 코드 발송, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일 (선택) 연락처, 추천인, 하는 일, 가능 시간, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
+        <dl><dt>목적</dt><dd>가입 심사, 초대 코드 발송, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일, 나이 (선택) 활동 지역, 연락처, 추천인, 하는 일, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
         <p>동의하지 않을 수 있으며, 이 경우 회원 신청을 할 수 없습니다. 자세한 내용은 <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a>을 확인해 주세요.</p>
       </div>
-      <label class="chk chk-block"><input type="checkbox" name="consent_privacy" required><span>만 14세 이상이며, 위 개인정보 수집·이용에 동의합니다. <i>(필수)</i></span></label>
-      <label class="chk chk-block"><input type="checkbox" name="consent_public" required><span>그룹을 마치고 프로젝트 페이퍼를 내면 매출 유무, 고객 수 구간, 들인 시간이 공개될 수 있다는 점에 동의합니다. <i>(필수)</i></span></label>
+      <label class="chk chk-block"><input type="checkbox" name="consent_privacy" required><span>개인정보 수집·이용에 동의합니다. <i>(필수)</i></span></label>
     </fieldset>
     <div class="chat-note"><b>💬 회원가입 후 마챌 단체카톡방에 참여할 수 있습니다</b><p>가입과 오리엔테이션을 마치면 회원 공간에서 카카오톡 오픈채팅방 주소와 참여 방법을 안내해 드립니다. 정기모임 일정, 새 그룹 소식, 운영진 공지를 대화방에서 함께 받아 보세요.</p></div>
     <p class="form-msg" role="alert" aria-live="assertive"></p>

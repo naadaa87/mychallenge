@@ -2,9 +2,12 @@
 import { api, post, esc, nl2br, toast, go, reload, field, textarea, check, bindForms, bindActions, num, won, fmtDate, fmtLocal, ago, LEVEL_NAMES, FIELDS, TYPE, EVENT_TYPES, lvChip, stageChip, typeChip, fieldChip, metricVal, empty, modal, closeModal } from '../../core.js';
 import { waitChip, qs, invalidateCounts, inviteMessage, copyBtn, bindCopy } from './shared.js';
 
-const FORM_LABELS = [['job', '하는 일'], ['years', '경력'], ['hours_weekday', '평일 가능 시간'], ['hours_weekend', '주말 가능 시간'], ['interests', '관심 분야'], ['experience', '경험'], ['why_group', '그룹에 대해'], ['want_group', '관심 있는 그룹'], ['project_idea', '해 보고 싶은 것'], ['share_opinion', '(예전 문항) 수익 나눔에 대한 생각'], ['side_job_check', '겸업 확인'], ['can_attend', '참석 가능'], ['give', '줄 수 있는 것'], ['referrer', '추천인'], ['question', '질문']];
-function formValue(k, v) {
-  if (k === 'interests') return esc(String(v).split(',').map(x => FIELDS[x.trim()] || x).join(', '));
+// 위쪽은 지금 신청서 문항, 아래쪽은 예전 신청서에만 있던 문항(값이 있을 때만 보인다)
+const FORM_LABELS = [['age', '나이'], ['region', '활동 지역'], ['job', '하는 일'], ['interests', '관심 분야'], ['want_group', '먼저 해 보고 싶은 것'], ['project_idea', '배우고 싶은 것·해 보고 싶은 프로젝트'], ['strengths', '자신 있는 능력·장점'], ['referrer', '추천인'], ['question', '하고 싶은 말·궁금한 점'],
+  ['years', '(예전 문항) 경력'], ['hours_weekday', '(예전 문항) 가능 시간'], ['hours_weekend', '(예전 문항) 주말 가능 시간'], ['experience', '(예전 문항) 경험'], ['why_group', '(예전 문항) 그룹에 대해'], ['share_opinion', '(예전 문항) 수익 나눔에 대한 생각'], ['side_job_check', '(예전 문항) 겸업 확인'], ['can_attend', '(예전 문항) 참석 가능'], ['give', '(예전 문항) 줄 수 있는 것']];
+function formValue(k, v, form) {
+  if (k === 'interests') return esc(String(v).split(',').map(x => x.trim() === 'etc' ? '기타' + (form?.interest_other ? ` (${form.interest_other})` : '') : FIELDS[x.trim()] || x).join(', '));
+  if (k === 'age') return esc(v + '세');
   if (k === 'side_job_check') return esc({ yes: '확인했고 문제 없음', partial: '일부 제한 있음', no: '아직 확인 안 함', na: '해당 없음' }[v] || v);
   if (k === 'can_attend') return esc({ yes: '대부분 참석', some: '절반 정도', no: '온라인만' }[v] || v);
   if (k === 'want_group') return esc({ study: '학습그룹', challenge: '도전그룹', both: '둘 다', meetup: '우선 정기모임부터' }[v] || v);
@@ -23,7 +26,7 @@ export const inbox = {
       ${rows.length ? rows.map(a => `<article class="card app-card" style="margin-bottom:10px">
         <div class="row between"><div class="row">${status === 'pending' ? `<input type="checkbox" class="pick" value="${a.id}" aria-label="${esc(a.name)} 선택">` : ''}<h3 style="margin:0">${esc(a.name)} <small class="muted">${esc(a.email)}${a.phone ? ' · ' + esc(a.phone) : ''}</small></h3></div>
           <div class="row">${status === 'pending' ? waitChip(a.waiting_days, 3) : `<span class="muted small">${fmtDate(a.decided_at || a.created_at)}</span>`}${a.notes ? `<span class="chip blue">메모 ${a.notes}</span>` : ''}</div></div>
-        <div class="app-form">${FORM_LABELS.filter(([k]) => a.form[k]).map(([k, l]) => `<div><b>${l}</b><span>${formValue(k, a.form[k])}</span></div>`).join('')}</div>
+        <div class="app-form">${FORM_LABELS.filter(([k]) => a.form[k]).map(([k, l]) => `<div><b>${l}</b><span>${formValue(k, a.form[k], a.form)}</span></div>`).join('')}</div>
         ${a.status === 'approved' ? `<div class="notice ok" style="margin-top:10px">초대 코드 <span class="kbd">${esc(a.invite_code)}</span> · 아직 가입하지 않았습니다. ${copyBtn(inviteMessage(a.invite_code, a.email), '안내문 복사')}</div>` : ''}
         ${a.note ? `<p class="small muted" style="margin:8px 0 0">처리 메모: ${esc(a.note)}</p>` : ''}
         <div class="btn-row" style="margin-top:10px">${a.status === 'pending' ? `<button class="btn primary sm" data-act="approve" data-id="${a.id}">승인 → 초대 코드 발급</button><button class="btn sm" data-act="reject" data-id="${a.id}">반려</button>` : ''}<button class="btn sm ghost" data-act="notes" data-id="${a.id}" data-name="${esc(a.name)}">내부 메모</button></div>
