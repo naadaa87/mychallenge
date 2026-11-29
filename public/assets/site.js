@@ -159,6 +159,9 @@
       const bad = (text, name) => { msg.textContent = text; const el = name && form.elements[name]; if (el && el.focus) el.focus(); };
       if (!d.name) return bad('이름을 적어 주세요', 'name');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '')) return bad('이메일 형식을 확인해 주세요', 'email');
+      const nick = (d.nickname || '').trim();
+      if ([...nick].length < 2 || [...nick].length > 20) return bad('닉네임은 2~20자로 적어 주세요', 'nickname');
+      if (/[@<>]/.test(nick)) return bad('닉네임에는 @, <, > 를 쓸 수 없습니다', 'nickname');
       const age = Number(d.age);
       if (!d.age || !Number.isInteger(age) || age < 1 || age > 120) return bad('나이를 숫자로 적어 주세요', 'age');
       if (age < 14) return bad('만 14세 미만은 회원 신청을 할 수 없습니다', 'age');

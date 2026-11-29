@@ -141,7 +141,7 @@ export async function me({ me: cached }) {
   const me = await api('/me'); state.me = me;
   const prog = me.progress;
   const html = `<div class="wrap page">
-    ${pageHead(esc(me.nickname), `${lvChip(me.level)} · ${esc(me.email)} · 가입 ${fmtDate(me.created_at)}`, `<button class="btn" data-act="edit">프로필 수정</button><button class="btn" data-act="pw">비밀번호 변경</button><button class="btn ghost" data-act="logout">로그아웃</button>`)}
+    ${pageHead(esc(me.nickname), `${lvChip(me.level)} · ${esc(me.email)} · 가입 ${fmtDate(me.created_at)}`, `<button class="btn" data-act="edit">프로필·닉네임 수정</button><button class="btn" data-act="pw">비밀번호 변경</button><button class="btn ghost" data-act="logout">로그아웃</button>`)}
     <div class="grid grid-4">${stat('총 포인트', num(me.points.total))}${stat('이번 분기', num(me.points.quarter), true)}${stat('배지', num(me.badges.length))}${stat('참여 그룹', num(me.groups.filter(g => g.member_status === 'active').length))}</div>
     <div class="grid grid-2" style="margin-top:14px">
       <div class="stack">
@@ -165,7 +165,7 @@ export async function me({ me: cached }) {
       modal(`<h3>회원 탈퇴</h3><p class="small">탈퇴하면 이메일·이름·연락처·자기 자산 진단은 바로 지워지고, 닉네임은 '탈퇴회원'으로 바뀝니다. 그룹에 함께 남긴 출석·도전 기록·성과는 다른 그룹원의 기록이기도 해서 이름 없이 남습니다.</p><p class="small muted">그룹리더로 이끄는 그룹이 진행 중이면 먼저 그룹을 종료하거나 운영진에게 리더 변경을 요청해 주세요. 참여 중인 그룹에서는 자동으로 나가게 됩니다.</p><form class="form" data-form="wd">${field('비밀번호 확인', input('password', { type: 'password', required: true }))}${check('confirm', '위 내용을 확인했고 탈퇴합니다')}<div class="form-error error"></div><div class="btn-row"><button class="btn danger" type="submit">탈퇴하기</button><button class="btn" type="button" data-close-modal>취소</button></div></form>`, { onMount(m) { bindForms(m, { async wd(d) { if (!d.confirm) throw new Error('확인란에 체크해 주세요'); await post('/me/withdraw', { password: d.password }); closeModal(); state.me = null; location.href = '/?withdrawn=1'; } }); } });
     },
     edit() {
-      modal(`<h3>프로필 수정</h3><form class="form" data-form="prof">${field('닉네임', input('nickname', { value: me.nickname }))}${field('연락처', input('phone', { value: me.phone || '' }))}${field('관심 분야', `<div class="row">${Object.entries(FIELDS).map(([k, v]) => check('interests[]', v, (me.interests || '').includes(k), k)).join('')}</div>`)}${field('소개', textarea('bio', { value: me.bio || '', rows: 3 }))}${check('has_business', '사업자등록이 있습니다', !!me.has_business)}<div class="btn-row"><button class="btn primary" type="submit">저장</button><button class="btn" type="button" data-close-modal>취소</button></div></form>`,
+      modal(`<h3>프로필 수정</h3><form class="form" data-form="prof">${field('닉네임 (2~20자, 다른 회원과 겹치지 않게)', input('nickname', { value: me.nickname, required: true }))}${field('연락처', input('phone', { value: me.phone || '' }))}${field('관심 분야', `<div class="row">${Object.entries(FIELDS).map(([k, v]) => check('interests[]', v, (me.interests || '').includes(k), k)).join('')}</div>`)}${field('소개', textarea('bio', { value: me.bio || '', rows: 3 }))}${check('has_business', '사업자등록이 있습니다', !!me.has_business)}<div class="btn-row"><button class="btn primary" type="submit">저장</button><button class="btn" type="button" data-close-modal>취소</button></div></form>`,
         { onMount(m) { bindForms(m, { async prof(d) { d.interests = (d.interests || []).join(','); await put('/me/profile', d); closeModal(); toast('저장했습니다'); await state.refreshMe(); reload(); } }); } });
     },
     promote() {

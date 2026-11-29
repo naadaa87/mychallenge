@@ -602,10 +602,11 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
     <fieldset><legend>기본 정보</legend>
       <div class="f-row">
         <label class="f"><span>이름 <i>*</i></span><input name="name" required autocomplete="name" placeholder="실명"></label>
-        <label class="f"><span>이메일 <i>*</i></span><input name="email" type="email" required autocomplete="email" placeholder="example@email.com"><small>가입할 때 같은 이메일을 씁니다</small></label>
+        <label class="f"><span>이메일 <i>*</i></span><input name="email" type="email" required autocomplete="email" placeholder="example@email.com"><small>이 이메일이 회원 아이디가 됩니다. 가입하고 로그인할 때 이 이메일을 씁니다</small></label>
       </div>
+      <label class="f"><span>닉네임 <i>*</i></span><input name="nickname" required maxlength="20" autocomplete="nickname" placeholder="모임과 커뮤니티에서 불릴 이름 (2~20자)"><small>회원 공간과 단체카톡방에서 이 이름으로 불립니다. 가입한 뒤에도 내 정보에서 바꿀 수 있습니다</small></label>
       <div class="f-row">
-        <label class="f"><span>나이 <i>*</i></span><input name="age" type="number" inputmode="numeric" min="14" max="99" required placeholder="만 나이, 숫자만"><small>만 14세 이상부터 신청할 수 있습니다</small></label>
+        <label class="f"><span>나이 <i>*</i></span><input name="age" type="number" inputmode="numeric" min="14" max="99" required placeholder="만 나이, 숫자만"></label>
         <label class="f"><span>활동 지역</span><input name="region" autocomplete="address-level2" placeholder="예: 서울 마포구, 경기 성남시"><small>정기모임과 오프라인 그룹을 정할 때 참고합니다</small></label>
       </div>
       <div class="f-row">
@@ -627,7 +628,7 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
     <fieldset class="consent"><legend>동의</legend>
       <div class="privacy-summary">
         <b>개인정보 수집·이용 안내</b>
-        <dl><dt>목적</dt><dd>가입 심사, 초대 코드 발송, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일, 나이 (선택) 활동 지역, 연락처, 추천인, 하는 일, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
+        <dl><dt>목적</dt><dd>가입 심사, 초대 코드 발송, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일(회원 아이디), 닉네임, 나이 (선택) 활동 지역, 연락처, 추천인, 하는 일, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
         <p>동의하지 않을 수 있으며, 이 경우 회원 신청을 할 수 없습니다. 자세한 내용은 <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a>을 확인해 주세요.</p>
       </div>
       <label class="chk chk-block"><input type="checkbox" name="consent_privacy" required><span>개인정보 수집·이용에 동의합니다. <i>(필수)</i></span></label>

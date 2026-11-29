@@ -120,6 +120,17 @@ async function recordConsents(db, request, subjectType, subjectId, kinds) {
   for (const k of kinds) await run(db, 'INSERT INTO consents (subject_type, subject_id, kind, version, ip) VALUES (?,?,?,?,?)', subjectType, subjectId, k, POLICY_VERSION, clientIp(request));
 }
 
+// 닉네임: 2~20자, @ 없이, 다른 회원과 겹치지 않게 (추천인을 닉네임으로 찾기 때문)
+async function checkNickname(db, v, exceptUserId = 0) {
+  const n = String(v ?? '').trim().replace(/\s+/g, ' ');
+  if ([...n].length < 2 || [...n].length > 20) throw bad('닉네임은 2~20자로 적어 주세요');
+  if (/[@<>]/.test(n)) throw bad('닉네임에는 @, <, > 를 쓸 수 없습니다');
+  if (n === '탈퇴회원' || /^(운영본부|운영진|총괄관리자|관리자)$/.test(n)) throw bad('쓸 수 없는 닉네임입니다');
+  const taken = await one(db, "SELECT id FROM users WHERE lower(nickname) = lower(?) AND id != ? AND status != 'removed'", n, exceptUserId);
+  if (taken) throw bad('이미 쓰는 닉네임입니다. 다른 닉네임을 적어 주세요');
+  return n;
+}
+
 on('POST', '/apply', async ({ db, request, settings }) => {
   const notice = publicNotice(settings);
   if (!notice.applications.open) throw bad(notice.applications.message);
@@ -130,10 +141,12 @@ on('POST', '/apply', async ({ db, request, settings }) => {
   if (!String(b.age ?? '').trim() || !Number.isInteger(age) || age < 1 || age > 120) throw bad('나이를 숫자로 적어 주세요');
   if (age < 14) throw bad('만 14세 미만은 회원 신청을 할 수 없습니다');
   if (!b.consent_privacy) throw bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다');
+  const nickname = await checkNickname(db, b.nickname);
   const dup = await one(db, "SELECT id FROM applications WHERE email = ? AND status = 'pending'", b.email.toLowerCase());
   if (dup) throw bad('이미 접수된 신청이 있습니다. 운영본부의 연락을 기다려 주세요');
   const form = {};
   // v2.4 신청서 문항: 나이·활동 지역·관심 분야(기타 직접 입력)·자신 있는 능력. 예전 문항(가능 시간, 경험 등)은 받지 않는다.
+  form.nickname = nickname;
   form.age = age;
   for (const k of ['region', 'job', 'interests', 'interest_other', 'want_group', 'project_idea', 'strengths', 'referrer', 'question']) form[k] = str(b[k], 1000);
   if (!String(form.interests || '').split(',').includes('etc')) form.interest_other = null;
@@ -170,7 +183,7 @@ async function login(db, userId, request) {
 
 on('POST', '/auth/register', async ({ db, request }) => {
   const b = await readJson(request);
-  must(b.invite_code, '초대 코드'); must(b.email, '이메일'); must(b.password, '비밀번호'); must(b.name, '이름'); must(b.nickname, '닉네임');
+  must(b.invite_code, '초대 코드'); must(b.email, '이메일'); must(b.password, '비밀번호'); must(b.name, '이름');
   if (String(b.password).length < 8) throw bad('비밀번호는 8자 이상이어야 합니다');
   if (!b.agree_terms || !b.agree_privacy) throw bad('이용약관과 개인정보 수집·이용에 동의해야 가입할 수 있습니다');
   const app = await one(db, "SELECT * FROM applications WHERE invite_code = ? AND status = 'approved'", String(b.invite_code).trim().toUpperCase());
@@ -179,7 +192,9 @@ on('POST', '/auth/register', async ({ db, request }) => {
   const dup = await one(db, 'SELECT id FROM users WHERE email = ?', app.email);
   if (dup) throw bad('이미 가입된 이메일입니다');
   const form = parseJ(app.form, {});
-  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)", app.email, await hashPassword(b.password), str(b.name, 50), str(b.nickname, 30), str(b.phone || app.phone, 30), str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200));
+  // 닉네임을 비워 두면 신청서에 적은 닉네임을 쓴다
+  const nickname = await checkNickname(db, String(b.nickname ?? '').trim() || form.nickname);
+  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)", app.email, await hashPassword(b.password), str(b.name, 50), nickname, str(b.phone || app.phone, 30), str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200));
   await run(db, "UPDATE applications SET status = 'joined' WHERE id = ?", app.id);
   await recordConsents(db, request, 'user', id, ['terms', 'privacy']);
   await run(db, "INSERT INTO level_history (user_id, from_level, to_level, reason) VALUES (?, NULL, 'L0', '가입')", id);
@@ -318,8 +333,10 @@ on('PUT', '/me/password', async ({ db, request, user }) => {
 on('PUT', '/me/profile', async ({ db, request, user }) => {
   requireUser(user);
   const b = await readJson(request);
+  const nickname = b.nickname != null && String(b.nickname).trim() !== user.nickname ? await checkNickname(db, b.nickname, user.id) : null;
+  if (nickname) await audit(db, user.id, 'nickname.change', 'users:' + user.id, { from: user.nickname, to: nickname });
   await run(db, 'UPDATE users SET nickname = COALESCE(?, nickname), phone = COALESCE(?, phone), interests = COALESCE(?, interests), bio = COALESCE(?, bio), has_business = COALESCE(?, has_business) WHERE id = ?',
-    str(b.nickname, 30), str(b.phone, 30), str(b.interests, 200), str(b.bio, 500), b.has_business == null ? null : (b.has_business ? 1 : 0), user.id);
+    nickname, str(b.phone, 30), str(b.interests, 200), str(b.bio, 500), b.has_business == null ? null : (b.has_business ? 1 : 0), user.id);
   return { ok: true };
 });
 

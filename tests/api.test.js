@@ -16,11 +16,11 @@ eq([admin.level, admin.role], ['L5', 'staff'], 'admin is L5 staff');
 // 1. 가입 신청 → 승인 → 초대 코드 → 가입 → 온보딩
 async function join(key, name, level) {
   const email = `${key}@test.kr`;
-  await expectFail(c.post('/apply', { name, email, age: 30, interests: 'S-01' }), 400, 'apply needs privacy consent');
-  await expectFail(c.post('/apply', { name, email, interests: 'S-01', consent_privacy: true }), 400, 'apply needs age');
-  await expectFail(c.post('/apply', { name, email, age: 13, consent_privacy: true }), 400, 'apply under 14 refused');
-  await expectOk(c.post('/apply', { name, email, age: 30, region: '서울', interests: 'S-01,S-02,etc', interest_other: '반려동물', strengths: '정리', consent_privacy: true, experience: '예전 문항은 저장 안 함' }), 'apply ' + key);
-  await expectFail(c.post('/apply', { name, email, age: 30, consent_privacy: true }), 400, 'duplicate application');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, interests: 'S-01' }), 400, 'apply needs privacy consent');
+  await expectFail(c.post('/apply', { name, email, nickname: name, interests: 'S-01', consent_privacy: true }), 400, 'apply needs age');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 13, consent_privacy: true }), 400, 'apply under 14 refused');
+  await expectOk(c.post('/apply', { name, email, nickname: name, age: 30, region: '서울', interests: 'S-01,S-02,etc', interest_other: '반려동물', strengths: '정리', consent_privacy: true, experience: '예전 문항은 저장 안 함' }), 'apply ' + key);
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, consent_privacy: true }), 400, 'duplicate application');
   const apps = await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }));
   const app = apps.find(a => a.email === email);
   ok(app.form.age === 30 && app.form.region === '서울' && app.form.interest_other === '반려동물' && !('experience' in app.form) && !('consent_public' in app.form), 'new application fields stored, old ones dropped');
@@ -31,6 +31,7 @@ async function join(key, name, level) {
   await expectOk(c.post('/auth/register', { invite_code: dec.invite_code.toLowerCase(), email, password: 'password1', name, nickname: name, agree_terms: true, agree_privacy: true }, { as: key }), 'register ' + key);
   await expectFail(c.post('/auth/register', { invite_code: dec.invite_code, email, password: 'password1', name, nickname: name, agree_terms: true, agree_privacy: true }, { as: key + '2' }), 400, 'code reuse blocked');
   let me = await expectOk(c.get('/me', { as: key }));
+  eq(me.nickname, name, 'nickname set');
   ok(me.interests === 'S-01,S-02', 'etc interest not copied to profile');
   eq([me.level, me.onboarded], ['L0', 0], 'new member L0');
   await expectFail(c.get('/groups', { as: key }), 403, 'L0 cannot see groups');
@@ -367,7 +368,7 @@ ok(ghost.email.endsWith('@deleted.invalid') && ghost.name === '탈퇴회원' && 
 eq(db.db.prepare("SELECT COUNT(*) AS c FROM applications WHERE email = 'f@test.kr'").get().c, 0, 'application anonymized');
 await expectFail(c.post('/me/withdraw', { password: 'adminpass1' }, { as: 'admin' }), 400, 'last staff cannot withdraw');
 // 오래된 미가입 신청서 파기
-await expectOk(c.post('/apply', { name: '미가입자', email: 'nojoin@test.kr', age: 30, consent_privacy: true }));
+await expectOk(c.post('/apply', { name: '미가입자', email: 'nojoin@test.kr', nickname: '미가입자', age: 30, consent_privacy: true }));
 const nj = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'nojoin@test.kr');
 await expectOk(c.post(`/admin/applications/${nj.id}`, { decision: 'approve' }, { as: 'admin' }));
 db.db.exec(`UPDATE applications SET decided_at = datetime('now','-7 months') WHERE id = ${nj.id}`);
@@ -502,7 +503,7 @@ await expectOk(c.put(`/admin/rounds/${round.id}`, { status: 'active' }, { as: 'a
 eq((await c.get('/public/stats')).data.round, null, 'no open round');
 await expectOk(c.post('/admin/rounds', { name: '2기', start_date: nextYear + '-03-01', end_date: nextYear + '-05-24', status: 'open', recruit_until: nextYear + '-02-20' }, { as: 'admin' }));
 eq((await c.get('/public/stats')).data.round.name, '2기', 'open round public');
-for (const k of ['g1', 'g2']) await expectOk(c.post('/apply', { name: k, email: `${k}@test.kr`, age: 30, consent_privacy: true }));
+for (const k of ['g1', 'g2']) await expectOk(c.post('/apply', { name: k, email: `${k}@test.kr`, nickname: '닉' + k, age: 30, consent_privacy: true }));
 const pend = await expectOk(c.get('/admin/applications?status=pending&q=g', { as: 'admin' }));
 const bulk = await expectOk(c.post('/admin/applications/bulk', { ids: pend.map(a => a.id) }, { as: 'admin' }));
 ok(bulk.approved.length === 2 && bulk.approved.every(a => /^MC-/.test(a.invite_code)), 'bulk approve');
@@ -758,7 +759,7 @@ console.log('v1.3 이용 통계·KPI ok');
   await expectOk(c.put('/admin/site', { reason: '모집 마감', applications_open: false, applications_closed_message: '1월 모집은 12월 15일에 열립니다', banner: { enabled: true, text: '12월 정기모임 신청 중', link: '/app/#/events', audience: 'all' } }, { as: 'admin' }));
   const nt = await expectOk(c.get('/public/notice'));
   ok(!nt.applications.open && nt.applications.message.includes('12월 15일') && nt.banner.text === '12월 정기모임 신청 중' && nt.banner.audience === 'all' && nt.banner.v > 0, 'notice reflects site settings');
-  await expectFail(c.post('/apply', { name: '닫힘', email: 'closed@test.kr', age: 30, consent_privacy: true }), 400, 'apply refused while closed');
+  await expectFail(c.post('/apply', { name: '닫힘', email: 'closed@test.kr', nickname: '닫힘', age: 30, consent_privacy: true }), 400, 'apply refused while closed');
   ok((await expectOk(c.get('/admin/site', { as: 'b' }))).site.applications_open === false, 'staff can read site settings');
   await expectOk(c.put('/admin/site', { reason: '기한 지난 공지', applications_open: true, banner: { enabled: true, text: '지난 공지', until: '2020-01-01' } }, { as: 'admin' }));
   const nt2 = await expectOk(c.get('/public/notice'));
@@ -843,5 +844,24 @@ console.log('v1.3 이용 통계·KPI ok');
   seoLib.maybeAutoIndexNow({ request: new Request('https://abc.mychallenge.pages.dev/api/health'), env: {}, waitUntil() { waited++; } }, db);
   eq(waited, 0, 'no auto ping from local or preview hosts');
   console.log('v2.3 검색 노출 ok');
+}
+// ───────── v2.4.1 닉네임 ─────────
+{
+  await expectFail(c.post('/apply', { name: '닉없음', email: 'nonick@test.kr', age: 30, consent_privacy: true }), 400, 'apply needs nickname');
+  await expectFail(c.post('/apply', { name: '중복', email: 'dupnick@test.kr', nickname: '리더a', age: 30, consent_privacy: true }), 400, 'apply nickname taken (case-insensitive)');
+  await expectFail(c.post('/apply', { name: '골뱅이', email: 'atnick@test.kr', nickname: 'a@b', age: 30, consent_privacy: true }), 400, 'apply nickname format');
+  await expectOk(c.post('/apply', { name: '새회원', email: 'newnick@test.kr', nickname: '새벽러너', age: 30, consent_privacy: true }));
+  const ap = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'newnick@test.kr');
+  eq(ap.form.nickname, '새벽러너', 'application nickname stored');
+  const dc = await expectOk(c.post(`/admin/applications/${ap.id}`, { decision: 'approve' }, { as: 'admin' }));
+  await expectOk(c.post('/auth/register', { invite_code: dc.invite_code, email: 'newnick@test.kr', password: 'password1', name: '새회원', agree_terms: true, agree_privacy: true }, { as: 'nn' }));
+  eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '새벽러너', 'register uses application nickname when blank');
+  await expectFail(c.put('/me/profile', { nickname: '메이커B' }, { as: 'nn' }), 400, 'profile nickname taken');
+  await expectFail(c.put('/me/profile', { nickname: 'x' }, { as: 'nn' }), 400, 'profile nickname too short');
+  await expectOk(c.put('/me/profile', { nickname: '아침러너' }, { as: 'nn' }));
+  eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '아침러너', 'nickname changed');
+  await expectOk(c.put('/me/profile', { nickname: '아침러너', phone: '010-1111-2222' }, { as: 'nn' }));
+  ok((await expectOk(c.get('/admin/audit?action=nickname.change', { as: 'admin' }))).rows.length === 1, 'nickname change audited once');
+  console.log('v2.4.1 닉네임 ok');
 }
 console.log('\nAPI 전체 흐름 테스트 통과 ✔');
