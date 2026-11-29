@@ -60,6 +60,8 @@ await shot('/faq/', 'site-faq');
 await shot('/apply/', 'site-apply', { full: true });
 await shot('/guide/', 'site-guide', { full: true });
 await shot('/guide/side-income-tax/', 'site-article', { full: true });
+await shot('/guide/ai-side-project/', 'site-article-new', { full: true });
+await shot('/glossary/', 'site-glossary', { full: true });
 await shot('/papers/', 'site-papers');
 await shot('/papers/1/', 'site-paper');
 await shot('/privacy/', 'site-privacy');
@@ -75,7 +77,7 @@ await shot('#/admin', 'admin-home', { full: true });
 for (const [h, n, full] of [
   ['#/admin/applications?status=joined', 'admin-applications'], ['#/admin/leaders?view=decided', 'admin-leaders'], ['#/admin/results?view=all', 'admin-results'], ['#/admin/presentations', 'admin-presentations'],
   ['#/admin/papers', 'admin-papers'], ['#/admin/promotions', 'admin-promotions'], ['#/admin/disputes', 'admin-disputes'],
-  ['#/admin/users', 'admin-users'], ['#/admin/users/3', 'admin-user', true], ['#/admin/staff', 'admin-staff'],
+  ['#/admin/seo', 'admin-seo', true], ['#/admin/users', 'admin-users'], ['#/admin/users/3', 'admin-user', true], ['#/admin/staff', 'admin-staff'],
   ['#/admin/groups?view=all', 'admin-groups'], ['#/admin/groups/1', 'admin-group', true], ['#/admin/rounds', 'admin-rounds'],
   ['#/admin/broadcast', 'admin-broadcast'], ['#/admin/community?view=recent', 'admin-community'], ['#/admin/events?when=past', 'admin-events'], ['#/admin/events/1', 'admin-event'],
   ['#/admin/settings', 'admin-settings', true], ['#/admin/audit', 'admin-audit'], ['#/admin/data', 'admin-data'],

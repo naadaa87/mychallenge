@@ -18,6 +18,26 @@
 /assets/*
   Cache-Control: public, max-age=604800
 
+# AI가 읽는 안내서와 마크다운 판. 사람이 보는 페이지와 내용이 같으므로 검색 결과에는 원래 페이지만 나오게 한다.
+/llms.txt
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/llms-full.txt
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600
+
+/:page/index.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600
+
+/guide/:slug/index.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600
+
 /og/*
   Cache-Control: public, max-age=604800
 

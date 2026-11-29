@@ -7,7 +7,7 @@ const rfc822 = d => new Date(d).toUTCString();
 
 export async function onRequestGet({ env }) {
   const base = siteUrl(env);
-  const items = GUIDES_META.map(g => ({ title: g.title, link: `${base}/guide/${g.slug}/`, description: g.description, category: g.category, date: `${g.published}T00:00:00+09:00` }));
+  const items = GUIDES_META.map(g => ({ title: g.title, link: `${base}/guide/${g.slug}/`, description: g.description, category: g.category, date: `${g.published}T09:00:00+09:00`, updated: `${g.modified || g.published}T09:00:00+09:00` }));
   try {
     if (env.DB) {
       const { results } = await env.DB.prepare("SELECT p.id, p.form, p.published_at, c.title FROM papers p JOIN challenges c ON c.id = p.challenge_id WHERE p.status IN ('approved','published') AND p.publish_scope = 'public' ORDER BY p.published_at DESC LIMIT 30").all();
@@ -26,7 +26,7 @@ export async function onRequestGet({ env }) {
   <description>함께 배우고 함께 도전하는 사이드프로젝트 커뮤니티 마이챌린지의 가이드와 프로젝트 기록</description>
   <language>ko</language>
   <atom:link href="${base}/rss.xml" rel="self" type="application/rss+xml"/>
-  <lastBuildDate>${rfc822(items[0]?.date || Date.now())}</lastBuildDate>
+  <lastBuildDate>${rfc822(items.map(i => i.updated || i.date).sort().pop() || Date.now())}</lastBuildDate>
 ${items.map(i => `  <item>
     <title>${x(i.title)}</title>
     <link>${x(i.link)}</link>

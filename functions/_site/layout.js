@@ -18,14 +18,38 @@ export const NAV = [
 export const FOOT = [
   ['마이챌린지', [['/about/', '마챌 소개'], ['/how-it-works/', '함께하는 방식'], ['/goals/', '수익목표'], ['/programs/', '정기모임·프로그램'], ['/levels/', '등급과 포인트']]],
   ['시작하기', [['/apply/', '회원 신청'], ['/faq/', '자주 묻는 질문'], ['/papers/', '프로젝트 페이퍼'], ['/app/#/login', '회원 로그인']]],
-  ['가이드', [['/guide/side-project-start/', '사이드프로젝트 시작하기'], ['/guide/why-group/', '그룹으로 하면 달라지는 것'], ['/guide/side-income-tax/', '부업 소득 세금'], ['/guide/', '전체 글 보기']]],
+  ['가이드', [['/guide/side-project-start/', '사이드프로젝트 시작하기'], ['/guide/why-group/', '그룹으로 하면 달라지는 것'], ['/guide/side-income-tax/', '부업 소득 세금'], ['/glossary/', '용어 사전'], ['/guide/', '전체 글 보기']]],
 ];
 
+// 검색엔진과 AI가 '마이챌린지가 무엇인지'를 한 번에 읽어 가는 자리. 사실만 적는다(없는 SNS 계정이나 연락처를 지어내지 않는다).
+export const ORG_ABOUT = ['사이드프로젝트', '직장인 부업', 'N잡', '스터디 모임 운영', '첫 매출', '1인 창업', '생성형 AI 활용'];
 export function orgLd(base) {
-  return { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: SITE.fullName, alternateName: [SITE.name, SITE.alt, 'My Challenge'], url: base + '/', logo: base + '/icon-512.png', description: `${SITE.fullName}는 정기모임에서 사업 아이디어와 시장, 트렌드, AI 활용, 사이드프로젝트를 함께 살피고, 학습그룹과 도전그룹으로 성과와 수익에 도전하는 커뮤니티입니다.` };
+  return {
+    '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org',
+    name: SITE.fullName, alternateName: [SITE.name, SITE.alt, 'My Challenge'], url: base + '/',
+    logo: { '@type': 'ImageObject', url: base + '/icon-512.png', width: 512, height: 512 },
+    image: base + '/og/default.png',
+    slogan: SITE.tagline,
+    description: `${SITE.fullName}는 정기모임에서 사업 아이디어와 시장, 트렌드, AI 활용, 사이드프로젝트를 함께 살피고, 학습그룹과 도전그룹으로 성과와 수익에 도전하는 커뮤니티입니다.`,
+    knowsAbout: ORG_ABOUT, areaServed: { '@type': 'Country', name: '대한민국' },
+    ...(SITE.sameAs && SITE.sameAs.length ? { sameAs: SITE.sameAs } : {}),
+  };
 }
 export function websiteLd(base) {
-  return { '@context': 'https://schema.org', '@type': 'WebSite', '@id': base + '/#website', name: SITE.fullName, alternateName: [SITE.name, SITE.alt], url: base + '/', inLanguage: 'ko-KR', publisher: { '@id': base + '/#org' } };
+  return { '@context': 'https://schema.org', '@type': 'WebSite', '@id': base + '/#website', name: SITE.fullName, alternateName: [SITE.name, SITE.alt], url: base + '/', inLanguage: 'ko-KR', description: SITE.tagline, publisher: { '@id': base + '/#org' } };
+}
+// 모든 공개 페이지에 붙는 WebPage. 고친 날과 대표 그림, 이 페이지가 무엇에 관한 것인지를 알려 준다.
+export function webPageLd(p, base) {
+  const url = base + p.path;
+  return {
+    '@context': 'https://schema.org', '@type': p.pageType || 'WebPage', '@id': url + '#webpage', url,
+    name: p.title, description: p.description, inLanguage: 'ko-KR',
+    isPartOf: { '@id': base + '/#website' }, about: { '@id': base + '/#org' },
+    ...(p.modified || SITE.updated ? { dateModified: `${p.modified || SITE.updated}T09:00:00+09:00` } : {}),
+    ...(p.published ? { datePublished: `${p.published}T09:00:00+09:00` } : {}),
+    primaryImageOfPage: { '@type': 'ImageObject', url: base + (p.ogImage || '/og/default.png'), width: 1200, height: 630 },
+    ...(typeof p.pageLdExtra === 'function' ? p.pageLdExtra(base) : (p.pageLdExtra || {})),
+  };
 }
 export function breadcrumbLd(crumbs, base) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: base + path })) };
@@ -51,7 +75,7 @@ function header(path) {
     <details class="mnav">
       <summary aria-label="메뉴 열기"><span></span><span></span><span></span></summary>
       <div class="mnav-panel">
-        <nav aria-label="모바일 메뉴">${links}<a href="/levels/">등급과 포인트</a><a href="/faq/">자주 묻는 질문</a></nav>
+        <nav aria-label="모바일 메뉴">${links}<a href="/levels/">등급과 포인트</a><a href="/glossary/">용어 사전</a><a href="/faq/">자주 묻는 질문</a></nav>
         <div class="mnav-cta auth-guest"><a class="btn btn-line" href="/app/#/login">로그인</a><a class="btn btn-primary" href="/apply/">회원 신청</a></div>
         <div class="mnav-cta auth-member" hidden><a class="btn btn-primary" href="/app/#/dashboard">내 대시보드</a></div>
       </div>
@@ -103,14 +127,25 @@ export function renderPage(p, o) {
   const ver = o.verification || {};
   const crumbs = p.crumbs || null;
   const graph = [...(p.jsonld || [])];
+  if (!p.noindex && !p.noWebPageLd) graph.unshift(webPageLd({ ...p, ogImage: p.ogImage || '/og/default.png' }, base));
   if (crumbs && crumbs.length > 1) graph.push(breadcrumbLd(crumbs, base));
+  // 운영 주체와 사이트 정보는 색인되는 모든 페이지에 싣는다 (검색엔진은 다른 페이지의 @id 를 따라가지 않는다)
+  if (!p.noindex) {
+    const has = t => graph.some(n => n && n['@type'] === t);
+    if (!has('WebSite')) graph.unshift(websiteLd(base));
+    if (!has('Organization')) graph.unshift(orgLd(base));
+  }
   const head = [
     `<meta charset="utf-8">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`,
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(p.description)}">`,
-    p.noindex ? `<meta name="robots" content="noindex, follow">` : `<meta name="robots" content="index, follow, max-image-preview:large">`,
+    p.noindex ? `<meta name="robots" content="noindex, follow">` : `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">`,
     p.noindex ? '' : `<link rel="canonical" href="${esc(url)}">`,
+    p.noindex ? '' : `<link rel="alternate" hreflang="ko" href="${esc(url)}">`,
+    p.md ? `<link rel="alternate" type="text/markdown" href="${esc(base + p.md)}" title="이 페이지의 마크다운 판">` : '',
+    p.noindex ? '' : `<link rel="describedby" type="text/markdown" href="${base}/llms.txt" title="llms.txt">`,
+    `<meta name="author" content="${esc(SITE.fullName)} 운영본부">`,
     ver.naver ? `<meta name="naver-site-verification" content="${esc(ver.naver)}">` : '',
     ver.google ? `<meta name="google-site-verification" content="${esc(ver.google)}">` : '',
     `<meta property="og:type" content="${p.ogType || 'website'}">`,

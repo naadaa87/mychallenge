@@ -85,7 +85,7 @@ await go('#/admin/groups');
 ok(await ev(`getComputedStyle(document.querySelector('.adm-side')).display === 'none' && getComputedStyle(document.querySelector('.adm-mnav')).display !== 'none'`), '휴대폰에서는 사이드 메뉴 대신 메뉴 버튼이 보인다');
 await ev(`document.querySelector('.adm-mnav summary').click()`);
 await wait(200);
-ok(await ev(`document.querySelector('.adm-mnav').open && document.querySelectorAll('.adm-mnav-panel a').length === 24`), '메뉴 버튼을 누르면 전체 메뉴가 열린다');
+ok(await ev(`document.querySelector('.adm-mnav').open && document.querySelectorAll('.adm-mnav-panel a').length === 25`), '메뉴 버튼을 누르면 전체 메뉴가 열린다');
 await send('Emulation.clearDeviceMetricsOverride');
 
 // 6-1. KPI 지표 — 탭마다 숫자와 표가 뜬다
@@ -165,6 +165,13 @@ ok(bRow && JSON.stringify(bRow.scopes) === '["comms"]' && await ev(`document.bod
 await fetch(BASE + `/api/admin/staff/${bId}/scopes`, { method: 'POST', headers: { cookie: 'machal_session=' + admin, 'content-type': 'application/json' }, body: JSON.stringify({ scopes: null }) });
 await go('#/admin/data');
 ok(await ev(`document.body.innerText.includes('데이터 정리') && document.body.innerText.includes('만료된 로그인 기록')`), '데이터·백업에 데이터 정리가 보인다');
+
+// 6-1. 검색 노출 (v2.3)
+await go('#/admin/seo');
+await wait(700);
+ok(await ev(`document.querySelector('.adm-title, h1')?.innerText.includes('검색 노출') && document.querySelectorAll('.own-ci').length >= 6 && document.body.innerText.includes('검색엔진에 바뀐 주소 알리기') && document.body.innerText.includes('llms.txt')`), '검색 노출 화면에 점검표와 색인 알림, AI용 파일이 보인다');
+ok(await ev(`document.body.innerText.includes('AI 서비스에서 온 방문') && !!document.querySelector('button[data-act=ping]') && document.querySelectorAll('details table.tbl tbody tr').length >= 30`), '검색·AI 유입과 페이지별 제목·설명 표가 보인다');
+ok(await ev(`document.documentElement.scrollWidth <= window.innerWidth + 1`), '검색 노출 화면이 옆으로 넘치지 않는다');
 
 // 7. 일반 회원은 들어올 수 없다
 await send('Network.clearBrowserCookies');

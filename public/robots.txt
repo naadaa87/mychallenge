@@ -1,4 +1,37 @@
+# 마이챌린지(마챌) — https://mychallenge.kr
+# 검색 로봇과 AI 로봇 모두 공개 페이지를 읽어 갈 수 있습니다.
+# AI가 사이트를 파악하기 쉽게 정리한 안내서: https://mychallenge.kr/llms.txt
+
 User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# 검색엔진 (네이버, 구글, 빙, 다음 등)
+User-agent: Yeti
+User-agent: Googlebot
+User-agent: bingbot
+User-agent: Daum
+User-agent: Applebot
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
+
+# AI 검색·답변 서비스
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: CCBot
 Allow: /
 Disallow: /api/
 Disallow: /cdn-cgi/

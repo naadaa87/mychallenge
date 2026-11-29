@@ -16,6 +16,7 @@ import { registerGroupRoutes, myGroupsSummary, loadGroup, membership, activeMemb
 import { registerAdminRoutes, runMigrations, isOwner, requireOwner } from '../_lib/admin-routes.js';
 import { registerKpiRoutes } from '../_lib/kpi-routes.js';
 import { registerOwnerRoutes, checkScope, deviceOf, publicNotice, scopesOf } from '../_lib/owner-routes.js';
+import { registerSeoRoutes, maybeAutoIndexNow } from '../_lib/seo-routes.js';
 import { registerCommunityRoutes, chatInfo } from '../_lib/community-routes.js';
 
 const routes = [];
@@ -51,6 +52,7 @@ export async function onRequest(context) {
   if (!db) return json({ error: 'D1 바인딩(DB)이 설정되지 않았습니다. README의 배포 안내를 확인하세요.' }, 500);
   try {
     await ensureSchema(db);
+    maybeAutoIndexNow(context, db); // 배포로 공개 페이지가 바뀌었으면 검색엔진에 한 번 알린다 (응답은 기다리지 않는다)
     for (const r of routes) {
       if (r.method !== request.method) continue;
       const params = match(r.parts, pathParts);
@@ -659,6 +661,7 @@ registerAdminRoutes(on, { purgeOldApplications, levelProgress });
 registerKpiRoutes(on);
 registerCommunityRoutes(on);
 registerOwnerRoutes(on);
+registerSeoRoutes(on);
 
 on('POST', '/admin/applications/:id', async ({ db, request, user, params }) => {
   requireStaff(user); const b = await readJson(request);

@@ -57,15 +57,26 @@ function seriesDistinct(p, rows) {
 const rate = (a, b) => (b ? Math.round(a / b * 1000) / 10 : null);
 
 // ───────────────────────── 유입 출처 분류 ─────────────────────────
+// AI 검색·대화 서비스 (GEO 유입). 구글·네이버 일반 규칙보다 먼저 본다. 이름은 모두 'AI · '로 시작한다.
+export const AI_SOURCES = [
+  [/(^|\.)chatgpt\.com$|(^|\.)openai\.com$/, 'AI · ChatGPT'], [/(^|\.)perplexity\.ai$/, 'AI · Perplexity'], [/(^|\.)claude\.ai$/, 'AI · Claude'],
+  [/^gemini\.google\.com$/, 'AI · Gemini'], [/^copilot\.microsoft\.com$/, 'AI · Copilot'], [/^clova-x\.naver\.com$/, 'AI · 클로바X'], [/(^|\.)wrtn\.ai$/, 'AI · 뤼튼'],
+];
+export const SEARCH_SOURCES = ['네이버 검색', '구글 검색', '다음', '빙'];
+export const isAiSource = name => /^AI /.test(String(name || ''));
 const SOURCES = [
+  ...AI_SOURCES,
   [/^(m\.)?search\.naver\.com$/, '네이버 검색'], [/^(m\.)?blog\.naver\.com$/, '네이버 블로그'], [/^(m\.)?cafe\.naver\.com$/, '네이버 카페'], [/(^|\.)naver\.(com|me)$/, '네이버'],
   [/(^|\.)google\.[a-z.]+$/, '구글 검색'], [/(^|\.)daum\.net$/, '다음'], [/(^|\.)bing\.com$/, '빙'],
   [/(^|\.)kakao\.com$|(^|\.)kakaocdn\.net$|^open\.kakao/, '카카오'], [/(^|\.)instagram\.com$/, '인스타그램'], [/(^|\.)facebook\.com$|^fb\.me$/, '페이스북'],
   [/(^|\.)threads\.(net|com)$/, '스레드'], [/^t\.co$|(^|\.)x\.com$|(^|\.)twitter\.com$/, 'X(트위터)'], [/(^|\.)youtube\.com$|^youtu\.be$/, '유튜브'],
   [/(^|\.)linkedin\.com$|^lnkd\.in$/, '링크드인'], [/(^|\.)brunch\.co\.kr$/, '브런치'], [/(^|\.)tistory\.com$/, '티스토리'],
-  [/chatgpt\.com$|openai\.com$|perplexity\.ai$|claude\.ai$|gemini\.google\.com$/, 'AI 검색·대화'], [/\.pages\.dev$/, '이전 주소(pages.dev)'],
+  [/\.pages\.dev$/, '이전 주소(pages.dev)'],
 ];
 export function classifySource(ref, campaign) {
+  // AI 서비스는 앱에서 열면 들어온 주소가 비어 있고 utm_source 만 붙는 경우가 많다 (예: utm_source=chatgpt.com)
+  const utm = String(campaign || '').split(' / ')[0].toLowerCase().replace(/^www\./, '');
+  if (utm) for (const [re, name] of AI_SOURCES) if (re.test(utm)) return { source: name, host: ref ? String(ref).split('/')[0].toLowerCase() : null };
   if (!ref) return { source: campaign ? '캠페인 · ' + String(campaign).split(' / ')[0] : '직접 방문', host: null };
   const host = String(ref).split('/')[0].toLowerCase().replace(/^www\./, '');
   for (const [re, name] of SOURCES) if (re.test(host)) return { source: name, host };

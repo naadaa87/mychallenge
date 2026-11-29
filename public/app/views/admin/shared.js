@@ -6,6 +6,7 @@ import { api, post, esc, nl2br, ago, fmtDate, num, toast, modal, closeModal, bin
 export const MENU = [
   ['home', '현황', null],
   ['kpi', 'KPI 지표', '분석', null, 'data'],
+  ['seo', '검색 노출', '분석', null, 'data'],
   ['applications', '가입 신청', '받은 일', 'applications', 'members'],
   ['leaders', '그룹리더 신청', '받은 일', 'leaders', 'groups'],
   ['results', '매출 확인', '받은 일', 'results', 'groups'],
@@ -189,7 +190,7 @@ export const ACTION_LABELS = {
   'broadcast.send': '단체 알림 발송', 'post.hide': '게시물 숨김', 'post.update': '게시물 처리', 'comment.hide': '댓글 숨김', 'comment.show': '댓글 다시 보이기',
   'staff.scopes': '운영진 담당 영역 변경', 'login.revoke': '로그인 강제 종료', 'site.update': '사이트 운영 설정 변경', 'cleanup.run': '데이터 정리',
   'chat.status': '단체카톡방 참여 상태 변경', 'chat.remind': '단체카톡방 참여 안내', 'chat.post': '단체카톡방 공지 기록', 'onboarding.nudge': '정착 단계 안내',
-  'user.withdraw': '회원 탈퇴', 'member.withdraw': '회원 탈퇴', 'kpi.settings': 'KPI 목표·수집 설정', export: 'CSV 내려받기', 'backup.download': '전체 백업',
+  'user.withdraw': '회원 탈퇴', 'member.withdraw': '회원 탈퇴', 'kpi.settings': 'KPI 목표·수집 설정', 'seo.indexnow': '검색엔진에 주소 알림', export: 'CSV 내려받기', 'backup.download': '전체 백업',
   // v1 기록 (예전 로그 표시용)
   'challenge.review': '(예전) 챌린지 심사', 'challenge.stage': '(예전) 챌린지 단계 변경', 'challenge.leader': '(예전) 그룹장 교체', 'challenge.complete': '(예전) 완주 처리', 'challenge.create': '(예전) 챌린지 제안',
   'agreement.approve': '(예전) 합의서 승인', 'agreement.return': '(예전) 합의서 보완 요청', 'settlement.review': '(예전) 정산 검수', 'settlement.create': '(예전) 정산표 작성',

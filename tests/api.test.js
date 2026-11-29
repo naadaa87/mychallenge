@@ -509,7 +509,7 @@ const au2 = await expectOk(c.get('/admin/audit?limit=5', { as: 'admin' }));
 ok(au2.rows.length === 5 && au2.next_before, 'audit paging');
 ok((await expectOk(c.get(`/admin/audit?limit=5&before=${au2.next_before}`, { as: 'admin' }))).rows[0].id < au2.next_before, 'audit next page');
 const sys = await expectOk(c.get('/admin/system', { as: 'b' }));
-{ const { MIGRATIONS } = await import('../functions/_lib/admin-routes.js'); ok(sys.tables.length === 39 && sys.migrations.length === MIGRATIONS.length, 'system info'); }
+{ const { MIGRATIONS } = await import('../functions/_lib/admin-routes.js'); ok(sys.tables.length === 40 && sys.migrations.length === MIGRATIONS.length, 'system info'); }
 await expectFail(c.get('/admin/backup', { as: 'b' }), 403, 'backup owner only');
 const bk = await expectOk(c.get('/admin/backup', { as: 'admin' }));
 ok(bk.tables.users.length > 0 && !('password_hash' in bk.tables.users[0]) && !bk.tables.sessions, 'backup safe');
@@ -527,6 +527,13 @@ console.log('v1.2 운영본부 콘솔 ok');
   eq(classifySource(null).source, '직접 방문');
   eq(classifySource(null, 'insta_bio / social').source, '캠페인 · insta_bio');
   eq(classifySource('www.example.com/a').source, 'example.com');
+  // AI 서비스는 구글·네이버 규칙보다 먼저, 그리고 utm_source 만 있어도 알아본다
+  eq(classifySource('gemini.google.com/app').source, 'AI · Gemini');
+  eq(classifySource('www.google.com/').source, '구글 검색');
+  eq(classifySource('chatgpt.com/').source, 'AI · ChatGPT');
+  eq(classifySource(null, 'chatgpt.com').source, 'AI · ChatGPT');
+  eq(classifySource('www.perplexity.ai/search/x').source, 'AI · Perplexity');
+  eq(classifySource('copilot.microsoft.com/').source, 'AI · Copilot');
 }
 const T = (e, o) => c.post('/t', { e }, o);
 const cnt = (sql, ...p) => db.db.prepare(sql).get(...p).c;
@@ -768,5 +775,69 @@ console.log('v1.3 이용 통계·KPI ok');
   ok(nb.skipped.length >= 150, 'nudge with 151 ids');
   await expectOk(c.post('/admin/chat/posts', { kind: 'welcome', body: '많은 회원 소개', member_ids: many.slice(0, 100) }, { as: 'admin' }));
   console.log('v2.2 총괄 관리 ok');
+}
+// ───────── v2.3 검색 노출: 점검표, 검색·AI 유입, 색인 알림(IndexNow) ─────────
+{
+  const { SITE } = await import('../functions/_site/config.js');
+  const { ROUTES } = await import('../functions/_site/generated.js');
+  const seoLib = await import('../functions/_lib/seo-routes.js');
+  await T([{ k: 'view', a: 'site', p: '/guide/ai-side-project/', t: 'AI로 사이드프로젝트', vid: 'vseo00001', sid: 'sseo00001', f: 1, r: 'chatgpt.com/' }]);
+  await T([{ k: 'view', a: 'site', p: '/glossary/', t: '용어 사전', vid: 'vseo00002', sid: 'sseo00002', f: 1, c: 'perplexity.ai / referral' }]);
+  await T([{ k: 'view', a: 'site', p: '/guide/ai-side-project/', t: 'AI로 사이드프로젝트', vid: 'vseo00003', sid: 'sseo00003', f: 1, r: 'www.google.com/' }]);
+  await expectFail(c.get('/admin/seo', { as: 'e' }), 403, 'seo staff only');
+  const seo = await expectOk(c.get('/admin/seo', { as: 'admin' }));
+  ok(seo.is_owner && seo.pages.length === ROUTES.length && seo.checklist.length >= 6 && seo.files.some(f => f.url.endsWith('/llms.txt')), 'seo overview');
+  ok(seo.traffic.ai_sessions >= 2 && seo.traffic.ai.some(r => r.source === 'AI · ChatGPT') && seo.traffic.ai.some(r => r.source === 'AI · Perplexity'), 'ai referrals counted');
+  ok(seo.traffic.search_sessions >= 2 && seo.traffic.search.some(r => r.source === '구글 검색') && seo.traffic.landing.find(p => p.path === '/guide/ai-side-project/').sessions === 2 && !seo.traffic.landing.some(p => p.path === '/app/dashboard'), 'search referrals and landing pages');
+  ok(seo.indexnow.enabled && seo.indexnow.first && seo.indexnow.pending_count === ROUTES.length && seo.indexnow.log.length === 0, 'indexnow pending on first run');
+  ok(seo.pages.every(p => p.title_len <= 60 && p.desc_len >= 50 && p.desc_len <= 160), 'titles and descriptions within length');
+  // 담당 영역: KPI·데이터 담당만 본다
+  await expectOk(c.post(`/admin/staff/${B.id}/scopes`, { scopes: ['members'] }, { as: 'admin' }));
+  await expectFail(c.get('/admin/seo', { as: 'b' }), 403, 'seo needs data scope');
+  await expectOk(c.post(`/admin/staff/${B.id}/scopes`, { scopes: ['members', 'data'] }, { as: 'admin' }));
+  ok((await expectOk(c.get('/admin/seo', { as: 'b' }))).is_owner === false, 'data staff can read seo');
+  await expectFail(c.post('/admin/seo/indexnow', { scope: 'changed' }, { as: 'b' }), 403, 'indexnow owner only');
+  await expectOk(c.post(`/admin/staff/${B.id}/scopes`, { scopes: null }, { as: 'admin' }));
+
+  // 바깥으로 나가는 요청은 가짜 fetch 로 받는다
+  const realFetch = globalThis.fetch; const calls = [];
+  globalThis.fetch = async (url, init) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response('', { status: String(url).includes('naver') ? 202 : 200 }); };
+  try {
+    const sent = await expectOk(c.post('/admin/seo/indexnow', { scope: 'changed' }, { as: 'admin' }));
+    eq(sent.sent, ROUTES.length, 'first manual ping sends every page');
+    eq(calls.length, 2, 'two endpoints');
+    ok(calls[0].url === 'https://api.indexnow.org/indexnow' && calls[1].url === 'https://searchadvisor.naver.com/indexnow', 'endpoints');
+    const b0 = calls[0].body;
+    ok(b0.host === 'mychallenge.kr' && b0.key === SITE.indexNowKey && b0.keyLocation === `https://mychallenge.kr/${SITE.indexNowKey}.txt` && b0.urlList.includes('https://mychallenge.kr/glossary/') && b0.urlList.every(u => u.startsWith('https://mychallenge.kr/')), 'indexnow body');
+    ok(sent.results.every(r => r.ok), 'results ok');
+    await expectFail(c.post('/admin/seo/indexnow', { scope: 'all' }, { as: 'admin' }), 400, 'manual ping rate limited');
+    const after = await expectOk(c.get('/admin/seo', { as: 'admin' }));
+    ok(after.indexnow.pending_count === 0 && after.indexnow.log.length === 1 && after.indexnow.log[0].kind === 'manual' && after.indexnow.log[0].results.length === 2, 'state saved after ping');
+    ok((await expectOk(c.get('/admin/audit?action=seo.indexnow', { as: 'admin' }))).rows.length === 1, 'indexnow audited');
+    // 자동 알림: 바뀐 것이 없으면 보내지 않는다
+    calls.length = 0;
+    eq((await seoLib.autoIndexNow(db, 'https://mychallenge.kr')).skipped, 'no-change', 'auto skips when nothing changed');
+    eq(calls.length, 0, 'no request when nothing changed');
+    // 한 페이지가 바뀐 것처럼 만들면 그 주소만 보낸다
+    const last = db.db.prepare('SELECT id, state FROM seo_log WHERE state IS NOT NULL ORDER BY id DESC LIMIT 1').get();
+    const st = JSON.parse(last.state); st['/glossary/'] = 'old-hash'; delete st['/guide/ai-side-project/'];
+    db.db.prepare('UPDATE seo_log SET state = ? WHERE id = ?').run(JSON.stringify(st), last.id);
+    const ch = await seoLib.changedPaths(db);
+    ok(ch.paths.length === 2 && ch.paths.includes('/glossary/') && ch.paths.includes('/guide/ai-side-project/'), 'changed paths detected');
+    const auto = await seoLib.autoIndexNow(db, 'https://mychallenge.kr');
+    ok(auto.sent === 2 && calls.length === 2 && calls[0].body.urlList.length === 2, 'auto sends changed pages only');
+    eq((await seoLib.autoIndexNow(db, 'https://mychallenge.kr')).skipped, 'same-version', 'auto runs once per version');
+    eq(calls.length, 2, 'no duplicate auto ping');
+    // 접수처가 응답하지 않아도 화면은 깨지지 않는다
+    globalThis.fetch = async () => { throw new Error('network'); };
+    const fail = await seoLib.submitIndexNow('https://mychallenge.kr', ['/']);
+    ok(fail.results.every(r => !r.ok && r.status === 0), 'network failure reported');
+  } finally { globalThis.fetch = realFetch; }
+  // 로컬·미리보기 주소에서 들어온 요청은 자동 알림을 내보내지 않는다
+  let waited = 0;
+  seoLib.maybeAutoIndexNow({ request: new Request('http://localhost:8788/api/health'), env: {}, waitUntil() { waited++; } }, db);
+  seoLib.maybeAutoIndexNow({ request: new Request('https://abc.mychallenge.pages.dev/api/health'), env: {}, waitUntil() { waited++; } }, db);
+  eq(waited, 0, 'no auto ping from local or preview hosts');
+  console.log('v2.3 검색 노출 ok');
 }
 console.log('\nAPI 전체 흐름 테스트 통과 ✔');

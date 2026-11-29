@@ -6,10 +6,10 @@
 
 | 구분 | 주소 | 내용 |
 |---|---|---|
-| 공개 사이트 | `/`, `/about/`, `/how-it-works/`, `/goals/`(수익목표), `/levels/`, `/programs/`, `/faq/`, `/apply/`, `/guide/…`, `/privacy/`, `/terms/` | 미리 만들어 둔 HTML. 제목·설명·OG·구조화 데이터·사이트맵이 갖춰져 있어 네이버·구글이 그대로 읽습니다 |
+| 공개 사이트 | `/`, `/about/`, `/how-it-works/`, `/goals/`(수익목표), `/levels/`, `/programs/`, `/faq/`, `/apply/`, `/guide/…`, `/glossary/`(용어 사전), `/privacy/`, `/terms/` | 미리 만들어 둔 HTML. 제목·설명·OG·구조화 데이터·사이트맵이 갖춰져 있어 네이버·구글이 그대로 읽습니다 |
 | 프로젝트 페이퍼 | `/papers/`, `/papers/12/` | 외부 공개로 승인된 페이퍼 요약을 서버에서 그려서 보여 줍니다 (검색 노출용) |
 | 회원 공간 | `/app/#/login`, `/app/#/dashboard`, `/app/#/groups` … | 가입·그룹(모임·출석·기록·목표·성과)·정기모임·커뮤니티·페이퍼·운영본부 화면. 검색엔진에는 노출하지 않습니다(noindex) |
-| 검색엔진용 | `/sitemap.xml`, `/rss.xml`, `/robots.txt` | 사이트맵(공개 페이퍼 자동 포함), RSS(가이드 + 페이퍼), 크롤러 안내 |
+| 검색엔진·AI용 | `/sitemap.xml`, `/rss.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, `/…/index.md` | 사이트맵(공개 페이퍼 자동 포함), RSS(가이드 + 페이퍼), 검색·AI 로봇 안내, AI용 안내서와 본문 모음, 페이지별 마크다운 판 |
 
 기획 문서(MC-01~05, 통합 기획서 v2.0)는 `docs/` 폴더에 있고, 검색 노출 운영 방법은 **[docs/SEO-가이드.md](docs/SEO-가이드.md)**, 운영본부 콘솔 사용법은 **[docs/운영본부-가이드.md](docs/운영본부-가이드.md)**, 그룹리더용 안내는 **[docs/그룹리더-가이드.md](docs/그룹리더-가이드.md)**, v2.0 운영 모델과 근거는 **[docs/운영모델-v2.md](docs/운영모델-v2.md)**, KPI 지표의 정의는 **[docs/KPI-정의.md](docs/KPI-정의.md)**에 정리했습니다. `docs/*.docx` 기획 문서는 v1(라운드·합의서·수익 배분) 기준의 기록이며, 지금 운영 방식은 v2.0 문서를 따릅니다.
 
@@ -29,9 +29,9 @@ functions/
   api/[[path]].js       ← 모든 /api/* 처리 (회원·정기모임·커뮤니티·페이퍼 등)
   papers/[[path]].js    ← /papers/ 공개 페이퍼 페이지
   sitemap.xml.js, rss.xml.js
-  _site/                ← 공개 사이트 원고와 레이아웃 (config.js, pages.js, guides.js, legal.js …)
-  _lib/                 ← 규칙 기본값(rules.js), 그룹·출석 API(group-routes.js), 공통 유틸, 운영본부 API(admin-routes.js), 이용 통계·KPI API(kpi-routes.js)
-scripts/                ← build-site.mjs (공개 페이지 생성), render-og.mjs (OG 이미지 생성)
+  _site/                ← 공개 사이트 원고와 레이아웃 (config.js, pages.js, guides.js, guides-more.js, glossary.js, legal.js …)
+  _lib/                 ← 규칙 기본값(rules.js), 그룹·출석 API(group-routes.js), 공통 유틸, 운영본부 API(admin-routes.js), 이용 통계·KPI API(kpi-routes.js), 검색 노출·색인 알림 API(seo-routes.js)
+scripts/                ← build-site.mjs (공개 페이지·마크다운 판·llms.txt·robots.txt 생성), html-to-md.mjs, render-og.mjs (OG 이미지 생성)
 schema.sql              ← D1(SQLite) 테이블 정의
 tests/                  ← 테스트·로컬 미리보기·SEO 점검
 docs/                   ← 기획 문서와 SEO 가이드
@@ -165,6 +165,20 @@ node tests/screenshots.js [--mobile]       # 공개 사이트·그룹 공간·�
 ---
 
 ## 변경 기록
+
+- **v2.3 (2026-11-29)** — 검색 노출 강화 (SEO · GEO · AEO)
+  - **새 글 8편**: 사이드프로젝트 모임 고르는 법, AI로 사이드프로젝트 시작하기, 스터디·그룹 규칙 만들기, 고객 인터뷰 질문, 첫 상품 가격 정하기, 퇴근 후 시간 관리, 성과발표회(데모데이) 발표 구성, 직장인 부업 사업자등록. 가이드는 모두 18편이 됐습니다. 세금·법 내용은 국세청·법령 원문을 확인해 '참고한 자료'에 링크했습니다
+  - **핵심 요약과 자주 묻는 질문**: 가이드 18편 모두 글 맨 위에 서너 줄 요약, 맨 아래에 질문 3~4개와 답을 넣었습니다. 검색 결과 발췌문과 AI 답변이 가장 먼저 가져가는 자리입니다
+  - **용어 사전** `/glossary/`: 사이드프로젝트·부업·세금·모임 운영 낱말 42개를 한두 문장으로 풀고 관련 글로 연결했습니다
+  - **자주 묻는 질문** 4개 추가(강의·코칭 판매 여부, 일반 스터디와의 차이, 혼자 하는 프로젝트, AI 도구를 몰라도 되는지), 가이드 목록·바닥글에 용어 사전 연결
+  - **구조화 데이터**: 모든 페이지에 Organization·WebSite·WebPage. 가이드는 Article(출처·검색어·고친 날)과 FAQPage, 용어 사전은 DefinedTermSet, `/faq/`는 FAQPage, 소개는 AboutPage, 목록은 CollectionPage
+  - **AI 검색 대응**: `robots.txt`에서 검색 로봇과 AI 로봇(GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended 등)을 이름으로 허용. `/llms.txt`(AI용 안내서), `/llms-full.txt`(본문 전체), 페이지별 마크다운 판(`index.md`) 25개를 배포할 때 자동으로 만듭니다
+  - **색인 알림(IndexNow)**: 배포로 바뀐 주소만 네이버 서치어드바이저와 빙에 자동으로 알립니다. 키 파일도 자동 생성. 끄려면 환경 변수 `INDEXNOW=off`
+  - **운영본부 → 분석 → 검색 노출**: 점검표(소유확인, 색인 알림, 제목·설명 길이, 최근 글, 공개 페이퍼, 운영 주체 정보), 검색엔진과 AI 서비스에서 들어온 방문, 검색으로 처음 도착한 페이지, 색인 알림 기록과 직접 알리기(총괄관리자), 직접 해 둘 일, 페이지별 제목·설명 표
+  - **유입 분류**: ChatGPT·Perplexity·Claude·Gemini·Copilot·클로바X·뤼튼을 'AI · 이름'으로 따로 셉니다. `gemini.google.com`이 구글 검색으로 잡히던 문제를 고쳤고, 주소 없이 `utm_source`만 붙어 온 방문도 알아봅니다
+  - 그 밖에: 검색 결과 발췌 길이 제한 해제(`max-snippet:-1`), 사이트맵에 대표 이미지, RSS에 고친 날, 공유 이미지 9장 추가
+  - 구조: 새 테이블 `seo_log`(자동 생성), 새 API `/api/admin/seo`·`/api/admin/seo/indexnow`, 새 파일 `functions/_lib/seo-routes.js`·`functions/_site/guides-more.js`·`functions/_site/glossary.js`·`scripts/html-to-md.mjs`. 점검은 `npm run check:seo`
+  - 운영자가 직접 할 일(구글 서치콘솔 등록, 네이버 사이트맵·RSS 제출, Cloudflare AI 봇 설정 확인)은 [docs/SEO-가이드.md](docs/SEO-가이드.md) 3장에 있습니다
 
 - **v2.2.1 (2026-11-23)** — KPI 지표 오류 수정
   - 고친 것: 운영본부 KPI 지표를 열면 `too many terms in compound SELECT` 오류가 나던 문제. Cloudflare D1은 UNION으로 잇는 SELECT를 한 번에 5개까지만 받는데, '활동한 회원'을 세는 쿼리가 7개를 이어 붙이고 있었습니다. 두 묶음으로 나눠 합치도록 고쳤습니다

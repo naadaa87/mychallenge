@@ -15,7 +15,7 @@ export const STAFF_SCOPES = [
   ['groups', '그룹·성과', '그룹리더 신청·자격, 그룹 관리, 시즌, 매출 확인, 페이퍼'],
   ['comms', '정기모임·소통', '정기모임·일정, 발표 신청, 단체 알림, 단체카톡방'],
   ['community', '커뮤니티', '커뮤니티 관리, 이의·신고'],
-  ['data', 'KPI·데이터', 'KPI 지표, CSV 내려받기'],
+  ['data', 'KPI·데이터', 'KPI 지표, 검색 노출, CSV 내려받기'],
 ];
 const SCOPE_NAME = Object.fromEntries(STAFF_SCOPES.map(([k, n]) => [k, n]));
 // [영역, 경로, 'write'면 조회는 누구나]. 위에서부터 먼저 맞는 규칙을 쓴다.
@@ -27,7 +27,7 @@ const SCOPE_RULES = [
   ['groups', /^\/admin\/groups(\/|$)/, 'write'],
   ['comms', /^\/admin\/(events|presentations|broadcast|broadcasts|chat)(\/|$)/],
   ['community', /^\/admin\/(community|posts|comments|disputes)(\/|$)/],
-  ['data', /^\/admin\/(kpi|export)(\/|$)/],
+  ['data', /^\/admin\/(kpi|export|seo)(\/|$)/],
 ];
 export const scopesOf = u => (u?.staff_scopes == null ? null : String(u.staff_scopes).split(',').filter(k => SCOPE_NAME[k]));
 

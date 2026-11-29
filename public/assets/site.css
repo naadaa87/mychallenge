@@ -619,3 +619,28 @@ img { max-width: 100%; height: auto; }
 .apply-closed { margin: 0 0 18px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--blue-200); background: var(--blue-50); }
 .apply-closed b { display: block; font-size: 1.02rem; }
 .apply-closed p { margin: 6px 0 0; color: #3b4152; }
+
+/* v2.3 검색·AI 답변용 콘텐츠: 핵심 요약, 글 속 자주 묻는 질문, 용어 사전 */
+.key-points { border: 1px solid var(--blue-100); background: var(--blue-50); border-radius: 16px; padding: 20px 22px 18px; margin: 0 0 1.6em; }
+.prose .key-points h2 { font-size: 1rem; font-weight: 800; color: var(--blue-700); margin: 0 0 .5em; padding: 0; letter-spacing: -.01em; }
+.key-points ul { margin: 0; padding-left: 1.15em; display: grid; gap: .35em; }
+.key-points li { margin: 0; font-size: .99rem; line-height: 1.7; color: var(--ink-2); }
+.key-points li::marker { color: var(--blue); }
+.article-faq { margin-top: 2.6em; }
+.prose .article-faq h2 { margin-top: 0; }
+.article-faq .faq-item summary { font-size: 1rem; line-height: 1.55; }
+.article-faq .faq-item > div { font-size: .98rem; line-height: 1.8; }
+.article-about { margin-top: 2em; padding-top: 1.2em; border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.7; color: var(--muted); }
+.guide-extra { margin: -40px 0 64px; padding: 16px 18px; border-radius: 14px; background: var(--bg-soft); color: var(--ink-2); font-size: .95rem; }
+.guide-extra a, .term-more { color: var(--blue); text-decoration: underline; text-decoration-color: var(--blue-200); text-underline-offset: 3px; }
+.glossary .cat-sec:last-of-type { padding-bottom: 24px; }
+.glossary > .article-note { margin: 0 0 64px; }
+.terms { display: grid; gap: 12px; margin: 0; }
+@media (min-width: 820px) { .terms { grid-template-columns: 1fr 1fr; } }
+.term { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: #fff; scroll-margin-top: 84px; }
+.term:target { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-100); }
+.term dt { font-weight: 800; font-size: 1.06rem; color: var(--ink); letter-spacing: -.02em; margin-bottom: 6px; }
+.term-alias { font-weight: 600; font-size: .86rem; color: var(--muted); margin-left: 4px; }
+.term dd { margin: 0; color: var(--ink-2); font-size: .95rem; line-height: 1.75; }
+.term dd p { margin: 0 0 8px; }
+.term-more { font-size: .88rem; font-weight: 650; }

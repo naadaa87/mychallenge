@@ -16,8 +16,8 @@ const tmp = '/tmp/machal-og'; mkdirSync(tmp, { recursive: true }); mkdirSync(joi
 const font = w => pathToFileURL(join(fontDir, `Pretendard-${w}.woff2`)).href;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const EYEBROW = { home: '사이드프로젝트 커뮤니티', about: '마챌 소개', 'how-it-works': '함께하는 방식', goals: '수익목표', levels: '등급과 포인트', programs: '정기모임·프로그램', faq: '자주 묻는 질문', apply: '회원 신청', guide: '가이드', papers: '프로젝트 페이퍼', privacy: '정책', terms: '정책' };
-const TITLE = { home: '함께 배우고, 그룹으로 도전해서\n성과까지', goals: '함께 도전하는 최종 목표는\n성과와 수익입니다', 'how-it-works': '정기모임에서 시작해\n성과발표회까지', papers: '잘된 길도, 멈춘 길도\n기록으로 남깁니다', apply: '각자의 챌린지를\n함께 끝까지', guide: '실행에 필요한 글만\n모았습니다' };
+const EYEBROW = { glossary: '용어 사전', home: '사이드프로젝트 커뮤니티', about: '마챌 소개', 'how-it-works': '함께하는 방식', goals: '수익목표', levels: '등급과 포인트', programs: '정기모임·프로그램', faq: '자주 묻는 질문', apply: '회원 신청', guide: '가이드', papers: '프로젝트 페이퍼', privacy: '정책', terms: '정책' };
+const TITLE = { glossary: '사이드프로젝트 용어 사전\n자주 쓰는 말을 한두 문장으로', home: '함께 배우고, 그룹으로 도전해서\n성과까지', goals: '함께 도전하는 최종 목표는\n성과와 수익입니다', 'how-it-works': '정기모임에서 시작해\n성과발표회까지', papers: '잘된 길도, 멈춘 길도\n기록으로 남깁니다', apply: '각자의 챌린지를\n함께 끝까지', guide: '실행에 필요한 글만\n모았습니다' };
 const items = [];
 for (const p of staticPages()) { if (p.noindex) continue; items.push({ file: `${p.slug}.png`, eyebrow: EYEBROW[p.slug] || '마이챌린지', title: TITLE[p.slug] || (p.ogTitle || p.title).replace(/^마이챌린지\(마챌\)\s*[—|]?\s*/, '') }); }
 items.push({ file: 'papers.png', eyebrow: EYEBROW.papers, title: TITLE.papers });
@@ -67,9 +67,12 @@ async function shoot(html, out, w, h, transparent = false) {
   writeFileSync(out, Buffer.from(result.data, 'base64'));
   if (transparent) await send('Emulation.setDefaultBackgroundColorOverride', {});
 }
-for (const it of items) { await shoot(page(it), join(pub, 'og', it.file), 1200, 630); }
-for (const [size, name] of [[512, 'icon-512.png'], [192, 'icon-192.png'], [180, 'apple-touch-icon.png'], [48, '_fav48.png'], [32, '_fav32.png'], [16, '_fav16.png']]) await shoot(iconPage(size), join(size < 64 ? tmp : pub, name), size, size, size !== 180);
+// --missing 을 붙이면 아직 없는 공유 이미지만 만든다 (새 글을 추가했을 때)
+const onlyMissing = process.argv.includes('--missing');
+let made = 0;
+for (const it of items) { if (onlyMissing && existsSync(join(pub, 'og', it.file))) continue; await shoot(page(it), join(pub, 'og', it.file), 1200, 630); made++; }
+if (!onlyMissing) for (const [size, name] of [[512, 'icon-512.png'], [192, 'icon-192.png'], [180, 'apple-touch-icon.png'], [48, '_fav48.png'], [32, '_fav32.png'], [16, '_fav16.png']]) await shoot(iconPage(size), join(size < 64 ? tmp : pub, name), size, size, size !== 180);
 ws.close(); chrome.kill();
 // favicon.ico (ImageMagick이 있으면)
-try { execFileSync('convert', [join(tmp, '_fav16.png'), join(tmp, '_fav32.png'), join(tmp, '_fav48.png'), join(pub, 'favicon.ico')]); } catch { console.log('ImageMagick(convert)이 없어 favicon.ico는 건너뜁니다'); }
-console.log(`OG 이미지 ${items.length}개, 아이콘 ${existsSync(join(pub, 'favicon.ico')) ? 4 : 3}개를 만들었습니다`);
+if (!onlyMissing) try { execFileSync('convert', [join(tmp, '_fav16.png'), join(tmp, '_fav32.png'), join(tmp, '_fav48.png'), join(pub, 'favicon.ico')]); } catch { console.log('ImageMagick(convert)이 없어 favicon.ico는 건너뜁니다'); }
+console.log(`OG 이미지 ${made}개, 아이콘 ${existsSync(join(pub, 'favicon.ico')) ? 4 : 3}개를 만들었습니다`);

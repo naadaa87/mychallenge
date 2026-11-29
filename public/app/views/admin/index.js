@@ -10,6 +10,7 @@ import { system } from './system.js';
 import { kpiPage } from './kpi.js';
 import { chatAdmin } from './chat.js';
 import { ownerPages } from './owner.js';
+import { seoAdmin } from './seo.js';
 
 const SECTIONS = {
   ...inbox,
@@ -17,7 +18,7 @@ const SECTIONS = {
   groups: groups.groups, rounds: groups.rounds,
   broadcast: comms.broadcast, community: comms.community, events: comms.events,
   settings: system.settings, audit: system.audit, data: system.data,
-  kpi: kpiPage,
+  kpi: kpiPage, seo: seoAdmin.seo,
   chat: chatAdmin.chat, onboarding: chatAdmin.onboarding,
   overview: ownerPages.overview, security: ownerPages.security, site: ownerPages.site,
 };

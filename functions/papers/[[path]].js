@@ -46,11 +46,11 @@ export async function onRequestGet({ request, env, params }) {
     let list = [];
     try { list = await listPapers(db); } catch (e) { console.error(e); }
     const crumbs = [['홈', '/'], ['프로젝트 페이퍼', '/papers/']];
-    const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: '마이챌린지 프로젝트 페이퍼', url: base + '/papers/', mainEntity: { '@type': 'ItemList', itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/papers/${p.id}/`, name: p.form.name || p.title })) } };
+    const pageLdExtra = { mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/papers/${p.id}/`, name: p.form.name || p.title })) } };
     return html(renderPage({
       path: '/papers/', title: '프로젝트 페이퍼: 그룹 사이드프로젝트의 숫자와 회고', ogImage: '/og/papers.png',
       description: '마이챌린지의 학습그룹과 도전그룹이 무엇을 만들고 얼마나 팔았으며 무엇을 배웠는지 남긴 프로젝트 페이퍼입니다. 매출 없이 마무리한 그룹과 멈춘 그룹도 함께 공개합니다.',
-      crumbs, jsonld: [ld],
+      crumbs, pageType: 'CollectionPage', pageLdExtra,
       body: `${h.pageHero('프로젝트 페이퍼', '잘된 길도, 멈춘 길도 기록으로 남깁니다', '그룹이 외부 공개에 동의한 페이퍼의 요약입니다. 매출 유무, 고객 수 구간, 들인 시간은 모든 페이퍼에서 공개합니다. 전문은 어치버(L3) 이상 회원이 볼 수 있습니다.', crumbs, '', { name: 'spot-completed-work', alt: '', frame: false, cls: 'ph-spot' })}
 <section class="sec sec-tight"><div class="wrap">
 ${list.length ? `<div class="paper-list">${list.map(card).join('')}</div>` : `<div class="empty-box"><b>아직 공개된 페이퍼가 없습니다</b>첫 그룹들이 마무리되면 이곳이 채워집니다. 쓰는 방식이 궁금하다면 <a href="/guide/project-paper/">프로젝트 페이퍼 쓰는 법</a>을 먼저 읽어 보세요.</div>`}
@@ -70,10 +70,18 @@ ${h.cta('다음 페이퍼의 주인공이 되어 보세요', '그룹으로 함�
   const crumbs = [['홈', '/'], ['프로젝트 페이퍼', '/papers/'], [name, path]];
   const desc = `${FIELDS[p.field_code] || ''} 분야 그룹의 프로젝트 페이퍼. ${f.pain ? f.pain.slice(0, 70) : ''} ${f.has_sales ? '매출 기록 있음' : '매출 없이 마무리'}, 고객 ${f.customers_band || '0'}명, 들인 시간 ${f.hours || 0}시간.`.replace(/\s+/g, ' ').trim();
   const published = (p.published_at || '').slice(0, 10);
-  const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: name, description: desc, inLanguage: 'ko-KR', datePublished: published || undefined, author: { '@type': 'Organization', name: SITE.fullName }, publisher: { '@type': 'Organization', name: SITE.fullName, logo: { '@type': 'ImageObject', url: base + '/icon-512.png' } }, mainEntityOfPage: base + path };
+  const modified = String(p.updated_at || p.published_at || '').slice(0, 10);
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Article', '@id': base + path + '#article', headline: name, description: desc, inLanguage: 'ko-KR',
+    datePublished: published ? `${published}T09:00:00+09:00` : undefined, dateModified: modified ? `${modified}T09:00:00+09:00` : undefined,
+    image: [base + '/og/papers.png'], articleSection: '프로젝트 페이퍼', about: FIELDS[p.field_code] || undefined,
+    author: { '@type': 'Organization', '@id': base + '/#org', name: SITE.fullName, url: base + '/about/' },
+    publisher: { '@type': 'Organization', '@id': base + '/#org', name: SITE.fullName, logo: { '@type': 'ImageObject', url: base + '/icon-512.png' } },
+    isPartOf: { '@id': base + '/#website' }, mainEntityOfPage: { '@id': base + path + '#webpage' },
+  };
   const lesson = (f.good || [])[0];
   return html(renderPage({
-    path, title: `${name} — 프로젝트 페이퍼`, description: desc, ogType: 'article', ogImage: '/og/papers.png', published: published || null, crumbs, jsonld: [ld],
+    path, title: `${name} — 프로젝트 페이퍼`, description: desc, ogType: 'article', ogImage: '/og/papers.png', published: published || null, modified: modified || null, crumbs, jsonld: [ld],
     body: `<div class="wrap article-layout article-page">
 <article class="prose article">
   <header class="article-head">
@@ -90,7 +98,7 @@ ${h.cta('다음 페이퍼의 주인공이 되어 보세요', '그룹으로 함�
 </article>
 <aside class="side">
   <div class="side-box"><b>페이퍼가 궁금하다면</b><ul><li><a href="/guide/project-paper/">프로젝트 페이퍼 쓰는 법</a></li><li><a href="/how-it-works/">함께 도전하는 방식</a></li><li><a href="/goals/">수익목표</a></li></ul></div>
-  <div class="side-box side-cta"><b>나도 해 보기</b><p>정기모임에서 시작해 그룹으로 도전해 보세요.</p><a class="btn btn-primary" href="/apply/">가입 신청</a></div>
+  <div class="side-box side-cta"><b>나도 해 보기</b><p>정기모임에서 시작해 그룹으로 도전해 보세요.</p><a class="btn btn-primary" href="/apply/">회원 신청</a></div>
 </aside>
 </div>`,
   }, o));

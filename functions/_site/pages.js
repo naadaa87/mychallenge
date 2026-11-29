@@ -5,6 +5,7 @@ import { guideCard, lvIcon, levelStrip, badgeGrid, fieldGrid } from './art.js';
 export { guideCard };
 import { GUIDES, CATEGORIES, guideBySlug } from './guides.js';
 import { legalPages } from './legal.js';
+import { glossaryPage } from './glossary.js';
 import { DEFAULT_SETTINGS as D, FIELDS, GOAL_METRICS, EVENT_TOPICS } from '../_lib/rules.js';
 
 const A = D.attendance_default;
@@ -90,10 +91,14 @@ const liveGroups = `<section class="sec" data-live="groups" hidden><div class="w
 export const FAQ = [
   ['가입과 참여', [
     ['마이챌린지는 어떤 모임인가요?', '사이드프로젝트와 새로운 수익에 관심 있는 사람들이 모이는 커뮤니티입니다. 정기모임에서 사업 아이디어, 시장, 트렌드, AI 활용, 사이드프로젝트 사례를 함께 살펴보고, 그중 관심이 맞는 사람끼리 학습그룹이나 도전그룹을 만들어 목표에 도전합니다. 과정은 홈페이지에 기록하고, 결과는 성과발표회에서 나눕니다.'],
+    ['마이챌린지는 강의나 코칭을 판매하나요?', '판매하지 않습니다. 마이챌린지는 돈 버는 법을 파는 곳이 아니라 사이드프로젝트를 직접 해 보려는 사람들이 모이는 커뮤니티입니다. 수익을 보장하거나 금액을 약속하지 않고, 회원에게서 출자금이나 투자금을 받지 않으며, 회원 사이의 투자 권유와 다단계, 외부 유료 강의 모집을 금지합니다.'],
+    ['일반 스터디 모임이나 팀 빌딩 서비스와는 무엇이 다른가요?', '정기모임에서 사람과 정보를 먼저 만나고, 그 안에서 학습그룹(스터디)과 도전그룹(프로젝트)이 만들어진다는 점이 다릅니다. 그룹은 운영진이 승인한 그룹리더가 열고, 목표와 출석 규칙을 먼저 공개하며, 모임마다 출석 코드로 출석을 확인하고 한 일과 성과를 홈페이지에 기록합니다. 잘된 그룹뿐 아니라 목표에 닿지 못한 그룹과 멈춘 그룹의 결과도 함께 공개합니다.'],
     ['누가 가입할 수 있나요?', '사이드프로젝트를 실제로 해 보려는 직장인, 프리랜서, 자영업자, 학생 모두 신청할 수 있습니다. 경력이나 실적은 심사 기준이 아닙니다. 다만 쓸 수 있는 시간을 솔직하게 적어 주셔야 하고, 수익을 보장하지 않는다는 원칙에 동의해야 합니다. 만 14세 미만은 가입할 수 없습니다.'],
     ['가입 절차는 어떻게 되나요?', '회원 신청서를 내면 운영진이 3일 안에 확인하고 이메일로 초대 코드를 보내 드립니다. 초대 코드로 계정을 만든 뒤 5분 정도 걸리는 오리엔테이션(원칙 확인 3문항)을 마치면 챌린저(L1)가 되고, 바로 그룹에 참여할 수 있습니다.'],
     ['비용이 드나요?', '회원 신청과 오리엔테이션에는 비용이 들지 않습니다. 정기 멤버십이나 모임 참가비를 받게 되면 금액과 환불 기준을 모집 공지에 숫자로 적어 미리 안내합니다. "전액 환급", "사실상 무료" 같은 표현은 쓰지 않습니다.'],
     ['사이드프로젝트를 해 본 적이 전혀 없어도 되나요?', '괜찮습니다. 처음에는 정기모임에 나와 이야기를 듣고, 학습그룹에서 한 분야를 함께 공부하는 것부터 시작하면 됩니다. 자기 자산 진단으로 내가 가진 기술과 경험을 정리해 두면 맞는 도전그룹을 찾기 쉽습니다.'],
+    ['이미 혼자 하고 있는 프로젝트가 있어도 가입할 수 있나요?', '가입할 수 있습니다. 개인 브랜드처럼 혼자 하는 편이 나은 프로젝트도 있습니다. 그런 경우에도 정기모임과 학습그룹에서 정보를 얻고, 혼자 하는 프로젝트의 진행을 커뮤니티에 나누면서 도움을 받을 수 있습니다.'],
+    ['AI 도구를 잘 몰라도 참여할 수 있나요?', '참여할 수 있습니다. 정기모임에서는 회원과 운영진이 AI를 실제로 써 본 사례를 짧게 발제하고, AI 도구를 주제로 한 세미나와 워크숍, 학습그룹도 열립니다. 직접 해 본 사람에게 배우고 그 자리에서 따라 해 보는 방식입니다.'],
     ['온라인으로만 참여할 수 있나요?', '그룹마다 다릅니다. 그룹리더가 온라인으로만 모이는 그룹도 있고, 오프라인 모임을 섞는 그룹도 있습니다. 정기모임과 성과발표회는 오프라인이 중심이지만 온라인 참여 링크를 함께 여는 경우가 많습니다. 메이커(L2)가 되려면 정기모임이나 세미나에 한 번은 참석해야 합니다.'],
   ]],
   ['정기모임과 그룹', [
@@ -121,9 +126,7 @@ export const FAQ = [
 ];
 const allFaq = FAQ.flatMap(([, qs]) => qs);
 const faqItem = ([q, a]) => `<details class="faq-item"><summary>${esc(q)}</summary><div><p>${esc(a)}</p></div></details>`;
-function faqLd(base) {
-  return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: allFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
-}
+export const faqEntities = list => list.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }));
 
 // ───────────── 페이지 정의 ─────────────
 export function staticPages() {
@@ -131,7 +134,7 @@ export function staticPages() {
 
   // ── 홈
   pages.push({
-    path: '/', slug: 'home',
+    path: '/', slug: 'home', modified: '2026-11-29',
     fullTitle: '마이챌린지(마챌) | 함께 배우고 함께 도전하는 사이드프로젝트 커뮤니티',
     title: '함께 배우고 함께 도전하는 사이드프로젝트 커뮤니티',
     ogTitle: '마이챌린지(마챌) — 함께 배우고, 그룹으로 도전해서, 성과까지',
@@ -242,7 +245,7 @@ ${liveGroups}
 <section class="sec sec-tint">
   <div class="wrap narrow">
     <div class="sec-head"><p class="eyebrow">자주 묻는 질문</p><h2>신청 전에 많이 물어보시는 것</h2></div>
-    <div class="faq">${[FAQ[0][1][0], FAQ[1][1][1], FAQ[1][1][5], FAQ[2][1][0], FAQ[2][1][2]].map(faqItem).join('')}</div>
+    <div class="faq">${['마이챌린지는 어떤 모임인가요?', '학습그룹과 도전그룹은 무엇이 다른가요?', '출석이 저조하면 어떻게 되나요?', '마이챌린지가 수익을 보장하나요?', '그룹에서 번 돈은 어떻게 나누나요?'].map(q => allFaq.find(f => f[0] === q)).filter(Boolean).map(faqItem).join('')}</div>
     <p class="center"><a class="more" href="/faq/">질문 전체 보기</a></p>
   </div>
 </section>
@@ -258,7 +261,8 @@ ${h.cta('지원서는 10분이면 씁니다', '신청서를 보내면 운영진�
     title: '마이챌린지(마챌) 소개: 왜 만들었고 무엇을 하는가',
     description: '마이챌린지(마챌)는 사이드프로젝트를 혼자 미루던 사람들이 정기모임에서 함께 배우고, 학습그룹·도전그룹으로 성과에 도전하는 커뮤니티입니다. 만든 이유, 세 가지 원칙, 하는 일과 하지 않는 일, 운영진의 역할을 소개합니다.',
     crumbs: aboutCrumbs,
-    jsonld: [base => ({ '@context': 'https://schema.org', '@type': 'AboutPage', name: '마이챌린지(마챌) 소개', url: base + '/about/', about: { '@id': base + '/#org' } }), orgLd],
+    pageType: 'AboutPage', pageLdExtra: base => ({ mainEntity: { '@id': base + '/#org' } }),
+    jsonld: [orgLd],
     body: `${h.pageHero('마챌 소개', '각자의 챌린지를, 함께 끝까지', '마이챌린지는 "내 도전"이라는 뜻입니다. 모임의 주인공은 운영자나 강사가 아니라 각자의 프로젝트를 가진 회원과 그 회원들이 만든 그룹입니다.', aboutCrumbs, '', { name: 'ph-about', alt: '텃밭 상자에 모종을 심고 물을 주며 함께 가꾸는 네 사람' })}
 <div class="wrap article-layout">
 <article class="prose">
@@ -567,11 +571,11 @@ ${h.cta('다음 정기모임에서 만나요', '가입하면 정기모임·일�
   // ── FAQ
   const faqCrumbs = [['홈', '/'], ['자주 묻는 질문', '/faq/']];
   pages.push({
-    path: '/faq/', slug: 'faq',
+    path: '/faq/', slug: 'faq', modified: '2026-11-29',
     title: '자주 묻는 질문: 가입, 정기모임과 그룹, 출석, 수익목표, 회사·세금',
     description: '마이챌린지 가입 절차와 비용, 정기모임과 학습·도전그룹, 그룹리더, 출석 체크와 경고·퇴출, 수익목표와 매출 확인, 회사 겸업과 개인정보, 탈퇴까지 자주 묻는 질문을 모았습니다.',
     crumbs: faqCrumbs,
-    jsonld: [faqLd],
+    pageType: 'FAQPage', pageLdExtra: { mainEntity: faqEntities(allFaq) },
     body: `${h.pageHero('자주 묻는 질문', '신청 전에 궁금한 것들', '찾는 답이 없다면 회원 신청서의 마지막 칸에 질문을 남겨 주세요. 운영진이 확인할 때 함께 답해 드립니다.', faqCrumbs, '', { name: 'ph-faq', alt: '마이크 앞에 마주 앉아 질문하고 답하는 두 사람' })}
 <div class="wrap narrow faq-page">
 ${FAQ.map(([group, qs], i) => `<section class="faq-group" id="faq-${i + 1}"><h2>${group}</h2><div class="faq">${qs.map(faqItem).join('')}</div></section>`).join('')}
@@ -658,18 +662,22 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
   const guideCrumbs = [['홈', '/'], ['가이드', '/guide/']];
   const byCat = Object.entries(CATEGORIES).map(([k, label]) => [k, label, GUIDES.filter(g => g.category === k)]).filter(([, , list]) => list.length);
   pages.push({
-    path: '/guide/', slug: 'guide',
+    path: '/guide/', slug: 'guide', modified: '2026-11-29',
     title: '사이드프로젝트 가이드: 시작, 함께하기, 돈과 제도, 운영 노하우',
-    description: '직장인 사이드프로젝트를 시작하는 법, 부업 아이디어 고르는 기준, 첫 매출 계획, 그룹으로 할 때 달라지는 것, 회사 겸업 규정, 부업 소득 세금, 고액 부업 강의 피해 예방까지 실행에 필요한 글을 모았습니다.',
+    description: `직장인 사이드프로젝트 시작하는 법, 부업 아이디어 고르는 기준, 고객 인터뷰와 가격, AI 활용, 모임 고르기와 출석 규칙, 회사 겸업 규정, 부업 세금과 사업자등록까지 실행에 필요한 글 ${GUIDES.length}편을 모았습니다.`,
     crumbs: guideCrumbs,
-    jsonld: [base => ({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: '마이챌린지 사이드프로젝트 가이드', url: base + '/guide/', mainEntity: { '@type': 'ItemList', itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/guide/${g.slug}/`, name: g.title })) } })],
+    pageType: 'CollectionPage', pageLdExtra: base => ({ mainEntity: { '@type': 'ItemList', numberOfItems: GUIDES.length, itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/guide/${g.slug}/`, name: g.title })) } }),
     body: `${h.pageHero('가이드', '사이드프로젝트 가이드', '마챌 회원들이 실제로 막히는 지점을 중심으로 정리했습니다. 숫자가 들어간 글에는 출처를 밝혔습니다.', guideCrumbs)}
 <div class="wrap">
   <nav class="cat-nav" aria-label="가이드 분류">${byCat.map(([k, label, list]) => `<a href="#cat-${k}">${label}<span>${list.length}</span></a>`).join('')}</nav>
   ${byCat.map(([k, label, list]) => `<section class="cat-sec" id="cat-${k}"><h2>${label}</h2><div class="g-grid">${list.map(guideCard).join('')}</div></section>`).join('')}
+  <p class="guide-extra">낯선 말이 나오면 <a href="/glossary/">사이드프로젝트 용어 사전</a>에서 찾아보세요. 마이챌린지가 어떤 곳인지는 <a href="/about/">마챌 소개</a>와 <a href="/faq/">자주 묻는 질문</a>에 있습니다.</p>
 </div>
 ${h.cta('읽는 것보다 해 보는 게 빠릅니다', '정기모임에서 함께할 사람을 만나고, 그룹으로 직접 해 보세요.')}`,
   });
+
+  // ── 용어 사전
+  pages.push(glossaryPage());
 
   // ── 법적 고지
   pages.push(...legalPages());

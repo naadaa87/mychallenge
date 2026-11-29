@@ -520,3 +520,17 @@ CREATE TABLE IF NOT EXISTS chat_posts (
   posted_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 검색 노출 (v2.3): 검색엔진에 바뀐 주소를 알린 기록 (IndexNow)
+CREATE TABLE IF NOT EXISTS seo_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,                        -- auto(배포로 내용이 바뀌어 자동으로 보냄) | manual(운영본부에서 직접 보냄)
+  version TEXT,                              -- 보낼 당시 공개 페이지 전체의 지문. auto는 같은 지문으로 한 번만 보낸다
+  url_count INTEGER NOT NULL DEFAULT 0,
+  urls TEXT,                                 -- 보낸 주소 (JSON 배열, 최대 200개)
+  results TEXT,                              -- 접수처별 응답 (JSON)
+  state TEXT,                                -- 보낼 당시 경로별 지문 (JSON). 다음에 바뀐 주소만 고르는 기준
+  actor_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_seo_log_auto ON seo_log(version) WHERE kind = 'auto';
