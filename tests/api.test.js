@@ -382,11 +382,8 @@ await expectFail(c.post('/me/withdraw', { password: 'adminpass1' }, { as: 'admin
 // 오래된 미가입 신청서 파기
 await expectOk(c.post('/apply', { name: '미가입자', email: 'nojoin@test.kr', nickname: '미가입자', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
 const nj = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'nojoin@test.kr');
-// 예전 신청서(비밀번호 없음)는 초대 코드 방식으로 승인된다
-db.db.prepare('UPDATE applications SET password_hash = NULL WHERE id = ?').run(nj.id);
-ok((await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.id === nj.id).legacy, 'legacy application flagged');
-const njd = await expectOk(c.post(`/admin/applications/${nj.id}`, { decision: 'approve' }, { as: 'admin' }));
-ok(njd.mode === 'invite' && /^MC-[A-Z0-9]{6}$/.test(njd.invite_code), 'legacy application gets invite code');
+// 예전 방식으로 초대 코드만 받고 가입하지 않은 신청서는 6개월 뒤 파기된다
+db.db.prepare("UPDATE applications SET password_hash = NULL, status = 'approved', invite_code = 'MC-OLD001', decided_at = datetime('now') WHERE id = ?").run(nj.id);
 db.db.exec(`UPDATE applications SET decided_at = datetime('now','-7 months') WHERE id = ${nj.id}`);
 await expectOk(c.get('/admin/dashboard', { as: 'admin' }));
 const purged = db.db.prepare('SELECT name, email, status, invite_code FROM applications WHERE id = ?').get(nj.id);
@@ -881,11 +878,34 @@ console.log('v1.3 이용 통계·KPI ok');
   await expectOk(c.post('/apply', { name: '옛신청', email: 'legacy@test.kr', nickname: '옛신청', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
   const lg = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'legacy@test.kr');
   db.db.prepare('UPDATE applications SET password_hash = NULL WHERE id = ?').run(lg.id);
-  const lgd = await expectOk(c.post(`/admin/applications/${lg.id}`, { decision: 'approve' }, { as: 'admin' }));
+  // 예전 방식으로 초대 코드만 받은 상태를 만든다
+  db.db.prepare("UPDATE applications SET status = 'approved', invite_code = 'MC-LEG001', decided_at = datetime('now') WHERE id = ?").run(lg.id);
+  const lgd = { invite_code: 'MC-LEG001' };
   await expectFail(c.post('/auth/register', { invite_code: 'MC-WRONG0', email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg' }), 400, 'bad code');
   await expectOk(c.post('/auth/register', { invite_code: lgd.invite_code.toLowerCase(), email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg' }));
   eq((await expectOk(c.get('/me', { as: 'lg' }))).nickname, '옛신청', 'legacy register uses application nickname');
   await expectFail(c.post('/auth/register', { invite_code: lgd.invite_code, email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg2' }), 400, 'code reuse blocked');
+  // 초대 코드만 받고 가입하지 않은 분(예: 예전 신청서)을 운영진이 바로 가입 처리한다 → 임시 비밀번호
+  await expectOk(c.post('/apply', { name: '정원', email: 'old2@test.kr', nickname: '옛회원둘', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
+  const o2 = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'old2@test.kr');
+  db.db.prepare("UPDATE applications SET password_hash = NULL, status = 'approved', invite_code = 'MC-OLD002' WHERE id = ?").run(o2.id);
+  db.db.prepare("DELETE FROM consents WHERE subject_type = 'application' AND subject_id = ? AND kind = 'terms'").run(o2.id);
+  ok((await expectOk(c.get('/admin/applications?status=approved', { as: 'admin' }))).some(a => a.id === o2.id), 'invite-only applicant listed');
+  const o2d = await expectOk(c.post(`/admin/applications/${o2.id}`, { decision: 'approve' }, { as: 'admin' }));
+  ok(o2d.mode === 'joined' && /^mc[0-9a-f]{8}$/.test(o2d.temp_password) && o2d.nickname === '옛회원둘', 'invite-only applicant joined with temp password');
+  const o2row = (await expectOk(c.get('/admin/applications?status=joined', { as: 'admin' }))).find(a => a.id === o2.id);
+  ok(o2row && o2row.temp_pw && o2row.nickname === '옛회원둘' && !o2row.invite_code, 'listed under joined with temp-password flag');
+  await expectFail(c.post('/auth/register', { invite_code: 'MC-OLD002', email: 'old2@test.kr', password: 'password1', name: '정원', agree_terms: true, agree_privacy: true }, { as: 'o2x' }), 400, 'old invite code no longer works');
+  await expectOk(c.post('/auth/login', { email: 'old2@test.kr', password: o2d.temp_password }, { as: 'o2' }));
+  await expectOk(c.post('/me/onboarding', { agree: true, quiz: { q1: 'b', q2: 'a', q3: 'b' } }, { as: 'o2' }));
+  eq(db.db.prepare("SELECT COUNT(*) AS c FROM consents WHERE subject_type = 'user' AND subject_id = ? AND kind = 'terms'").get(o2d.user_id).c, 1, 'terms consent recorded at orientation');
+  // 대기 중인 예전 신청서(비밀번호 없음)도 승인하면 임시 비밀번호로 바로 가입
+  await expectOk(c.post('/apply', { name: '옛대기', email: 'old3@test.kr', nickname: '옛대기', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
+  const o3 = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'old3@test.kr');
+  db.db.prepare('UPDATE applications SET password_hash = NULL WHERE id = ?').run(o3.id);
+  ok((await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.id === o3.id).legacy, 'legacy pending flagged');
+  const o3d = await expectOk(c.post(`/admin/applications/${o3.id}`, { decision: 'approve' }, { as: 'admin' }));
+  ok(o3d.mode === 'joined' && o3d.temp_password, 'legacy pending joined with temp password');
   // 이미 가입한 이메일로는 다시 신청할 수 없다
   await expectFail(c.post('/apply', { name: '또', email: 'legacy@test.kr', nickname: '또신청', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'member email cannot apply again');
   // 반려하면 비밀번호를 지운다

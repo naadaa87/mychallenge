@@ -272,11 +272,14 @@ export function registerAdminRoutes(on, h) {
     const status = ['pending', 'approved', 'joined', 'rejected'].includes(query.status) ? query.status : 'pending';
     const like = `%${String(query.q || '').trim()}%`;
     const rows = await all(db, `SELECT a.*, CAST(julianday('now') - julianday(a.created_at) AS INTEGER) AS waiting_days,
-      (SELECT COUNT(*) FROM admin_notes n WHERE n.ref_type = 'application' AND n.ref_id = a.id) AS notes
+      (SELECT COUNT(*) FROM admin_notes n WHERE n.ref_type = 'application' AND n.ref_id = a.id) AS notes,
+      (SELECT u.nickname FROM users u WHERE u.email = a.email) AS nickname,
+      NOT EXISTS (SELECT 1 FROM consents c WHERE c.subject_type = 'application' AND c.subject_id = a.id AND c.kind = 'terms') AS old_form
       FROM applications a WHERE a.status = ? AND (a.name LIKE ? OR a.email LIKE ?) ORDER BY a.created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 300`, status, like, like);
     const chat = chatInfo(settings);
     // 비밀번호 해시는 화면에 보내지 않는다. legacy: 예전 방식(초대 코드) 신청서
-    return rows.map(({ password_hash, ...r }) => ({ ...r, legacy: !password_hash && r.status === 'pending', form: parseJ(r.form, {}), chat }));
+    // temp_pw: 예전 신청서를 임시 비밀번호로 가입시킨 경우 (안내문 문구가 달라진다)
+    return rows.map(({ password_hash, old_form, ...r }) => ({ ...r, legacy: !password_hash && r.status === 'pending', temp_pw: !!old_form && r.status === 'joined' && !r.invite_code, form: parseJ(r.form, {}), chat }));
   });
   on('POST', '/admin/applications/bulk', async ({ db, request, user, settings }) => {
     requireStaff(user); const b = await readJson(request);

@@ -19,7 +19,7 @@ export const inbox = {
   async applications({ query }) {
     const status = query.status || 'pending';
     const rows = await api('/admin/applications' + qs({ status, q: query.q }));
-    const tabs = [['pending', '대기'], ['joined', '가입 완료'], ['approved', '초대 코드 발급(예전 방식)'], ['rejected', '반려']];
+    const tabs = [['pending', '대기'], ['joined', '가입 완료'], ['approved', '초대 코드만 받은 분(예전 방식)'], ['rejected', '반려']];
     const body = `<div class="toolbar"><div class="pill-tabs">${tabs.map(([k, l]) => `<a href="#/applications${qs({ status: k, q: query.q })}" class="${status === k ? 'active' : ''}">${l}</a>`).join('')}</div>
       <form class="toolbar-search" data-form="q"><input type="search" name="q" value="${esc(query.q || '')}" placeholder="이름·이메일"><button class="btn sm" type="submit">찾기</button></form></div>
       ${status === 'pending' && rows.length ? `<div class="bulkbar"><label class="check"><input type="checkbox" data-all> <span>전체 선택</span></label><button class="btn sm primary" data-act="bulk">선택한 신청 승인</button><span class="muted small">지원서를 읽고 고른 것만 승인하세요. 반려는 한 건씩 사유를 남깁니다.</span></div>` : ''}
@@ -28,16 +28,16 @@ export const inbox = {
           <div class="row">${status === 'pending' ? waitChip(a.waiting_days, 3) : `<span class="muted small">${fmtDate(a.decided_at || a.created_at)}</span>`}${a.notes ? `<span class="chip blue">메모 ${a.notes}</span>` : ''}</div></div>
         <div class="app-form">${FORM_LABELS.filter(([k]) => a.form[k]).map(([k, l]) => `<div><b>${l}</b><span>${formValue(k, a.form[k], a.form)}</span></div>`).join('')}</div>
         ${a.status === 'joined' ? `<div class="notice ok" style="margin-top:10px">가입 완료 · 로그인과 단체카톡방 안내를 보내 주세요. ${copyBtn(welcomeMessage(a, a.chat), '가입 안내문 복사')}</div>` : ''}
-        ${a.legacy ? `<p class="small muted" style="margin:8px 0 0">예전 신청서라 비밀번호가 없습니다. 승인하면 초대 코드가 만들어집니다.</p>` : ''}
-        ${a.status === 'approved' ? `<div class="notice ok" style="margin-top:10px">초대 코드 <span class="kbd">${esc(a.invite_code)}</span> · 아직 가입하지 않았습니다. ${copyBtn(inviteMessage(a.invite_code, a.email), '안내문 복사')}</div>` : ''}
+        ${a.legacy ? `<p class="small muted" style="margin:8px 0 0">예전 신청서라 비밀번호가 없습니다. 승인하면 임시 비밀번호로 계정이 만들어지고, 안내문에 임시 비밀번호가 들어갑니다.</p>` : ''}
+        ${a.status === 'approved' ? `<div class="notice warn" style="margin-top:10px">예전 방식으로 초대 코드(<span class="kbd">${esc(a.invite_code)}</span>)만 받고 아직 가입하지 않았습니다. <b>바로 가입 처리</b>를 누르면 임시 비밀번호로 계정이 만들어지고 가입 완료로 옮겨집니다.</div>` : ''}
         ${a.note ? `<p class="small muted" style="margin:8px 0 0">처리 메모: ${esc(a.note)}</p>` : ''}
-        <div class="btn-row" style="margin-top:10px">${a.status === 'pending' ? `<button class="btn primary sm" data-act="approve" data-id="${a.id}">${a.legacy ? '승인 → 초대 코드 발급' : '승인 → 바로 가입'}</button><button class="btn sm" data-act="reject" data-id="${a.id}">반려</button>` : ''}<button class="btn sm ghost" data-act="notes" data-id="${a.id}" data-name="${esc(a.name)}">내부 메모</button></div>
+        <div class="btn-row" style="margin-top:10px">${a.status === 'approved' ? `<button class="btn primary sm" data-act="approve" data-id="${a.id}" data-confirm="${esc(a.name)}님을 바로 가입 처리할까요? 임시 비밀번호로 계정이 만들어집니다.">바로 가입 처리</button>` : ''}${a.status === 'pending' ? `<button class="btn primary sm" data-act="approve" data-id="${a.id}">승인 → 바로 가입</button><button class="btn sm" data-act="reject" data-id="${a.id}">반려</button>` : ''}<button class="btn sm ghost" data-act="notes" data-id="${a.id}" data-name="${esc(a.name)}">내부 메모</button></div>
       </article>`).join('') : empty(query.q ? '찾는 신청이 없습니다' : '해당 상태의 신청이 없습니다', status === 'pending' ? '새 신청이 들어오면 운영진 모두에게 알림이 갑니다' : '')}`;
     // 승인 결과: 바로 가입한 사람은 가입 안내문, 예전 신청서는 초대 코드 안내문, 실패는 사유
     const doneModal = (list, chat) => modal(`<h3>승인했습니다</h3><p class="small">가입이 끝났습니다. 아래 안내문을 복사해 문자나 카카오톡으로 보내 주세요. 로그인 주소${chat ? '와 단체카톡방 링크' : ''}가 들어 있습니다.${chat ? '' : ' 단체카톡방 안내가 꺼져 있어 링크는 빠졌습니다.'}</p>
       <div class="stack">${list.map(r => r.error ? `<div class="card soft" style="padding:12px"><b>${esc(r.name || r.email)}</b><div class="small" style="color:var(--danger)">${esc(r.error)}</div></div>`
-        : `<div class="card soft" style="padding:12px"><div class="row between"><b>${esc(r.name || r.email)}</b>${r.mode === 'invite' ? copyBtn(inviteMessage(r.invite_code, r.email), '초대 코드 안내문 복사') : copyBtn(welcomeMessage(r, chat), '가입 안내문 복사')}</div>
-          <div class="small muted">${esc(r.email)}${r.mode === 'invite' ? ` · 예전 신청서 · 초대 코드 <span class="kbd">${esc(r.invite_code)}</span>` : ` · 닉네임 ${esc(r.nickname)}${r.nickname_changed ? ' (신청한 닉네임을 다른 회원이 먼저 써서 숫자를 붙였습니다)' : ''}`}</div></div>`).join('')}</div>
+        : `<div class="card soft" style="padding:12px"><div class="row between"><b>${esc(r.name || r.email)}</b>${copyBtn(welcomeMessage(r, chat), '가입 안내문 복사')}</div>
+          <div class="small muted">${esc(r.email)}· 닉네임 ${esc(r.nickname)}${r.nickname_changed ? ' (신청한 닉네임을 다른 회원이 먼저 써서 숫자를 붙였습니다)' : ''}${r.temp_password ? ` · 임시 비밀번호 <span class="kbd">${esc(r.temp_password)}</span> (이 창을 닫으면 다시 볼 수 없습니다)` : ''}</div></div>`).join('')}</div>
       <div class="btn-row" style="margin-top:14px"><button class="btn primary" data-close-modal>닫기</button></div>`, { onMount: bindCopy });
     return { title: '가입 신청', sub: '지원서를 읽고 3일 안에 승인하거나 반려합니다. 승인하면 바로 가입이 끝나고, 안내문(로그인 주소·단체카톡방 링크)을 복사해 보내면 됩니다.', body, mount(root) {
       bindCopy(root);
