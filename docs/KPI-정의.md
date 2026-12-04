@@ -72,7 +72,7 @@
 | | 한 페이지만 보고 나간 비율 | 페이지를 하나만 본 방문 ÷ 전체 방문 |
 | 전환 | 가입 신청 | 기간 안에 들어온 가입 신청서 수 |
 | | 방문자 → 신청 전환율 | 가입 신청 ÷ 방문자 |
-| | 새 회원 | 기간 안에 초대 코드로 계정을 만든 회원 |
+| | 새 회원 | 기간 안에 계정이 만들어진 회원 (v2.5부터 가입 승인 시점) |
 | | 오리엔테이션 완료율 | 기간 안에 가입한 회원 중 지금 챌린저(L1) 이상인 비율 |
 | 참여 | 활동 회원 | 기간 안에 회원 공간을 방문했거나 그룹 모임 출석·도전 기록·성과 기록·글·댓글·일정 출석이 있는 회원(운영진 제외) |
 | | 그룹 모임 출석률 | 기간 안에 마감한 그룹 모임의 출석 표시 중 출석·지각의 비율. 공결은 분모에서 뺍니다 |
@@ -197,4 +197,4 @@
 - KPI API: `GET /api/admin/kpi/summary|traffic|content|members|groups|community?range=7|30|90|365` 또는 `?start=YYYY-MM-DD&end=YYYY-MM-DD` (운영진만). 콘텐츠에 `&path=/guide/…`를 붙이면 페이지 상세가 함께 옵니다.
 - 목표·수집 설정: `PUT /api/admin/kpi/settings` (운영자만) — `{ targets: { visitors, views, apps, signups, active }, analytics: { enabled, start }, reason }`. 설정 표의 `kpi_targets`, `analytics`에 저장됩니다. 기본값은 `rules.js`의 `DEFAULT_SETTINGS`(수집 시작 2026-11-25).
 - 코드: `functions/_lib/kpi-routes.js`(수집·집계), `public/app/views/admin/kpi.js`(화면), `public/assets/track.js`(브라우저 스크립트).
-- 목표 기록: 가입 신청서 제출(`goal:apply`), 초대 코드 가입 완료(`goal:signup`). 다른 목표를 더하려면 그 동작이 끝나는 곳에서 `window.machalTrack.goal('이름', '설명')`을 부르면 됩니다.
+- 목표 기록: 가입 신청서 제출(`goal:apply`), 초대 코드 가입 완료(`goal:signup`, v2.5 이전 신청서만). 다른 목표를 더하려면 그 동작이 끝나는 곳에서 `window.machalTrack.goal('이름', '설명')`을 부르면 됩니다.

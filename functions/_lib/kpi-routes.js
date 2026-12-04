@@ -223,7 +223,7 @@ export function registerKpiRoutes(on) {
       card('유입', 'bounce', '한 페이지만 보고 나간 비율', cur.bounce_rate, pv(prev.bounce_rate), '%', '방문 중 페이지를 하나만 본 비율', { better: 'down' }),
       card('전환', 'apps', '가입 신청', cur.apps, prev.apps, '건', '가입 신청서가 들어온 수'),
       card('전환', 'apply_conv', '방문자 → 신청 전환율', rate(cur.apps, cur.visitors), pv(rate(prev.apps, prev.visitors)), '%', '가입 신청 수 ÷ 방문자 수'),
-      card('전환', 'signups', '새 회원', cur.signups, prev.signups, '명', '초대 코드로 계정을 만든 회원'),
+      card('전환', 'signups', '새 회원', cur.signups, prev.signups, '명', '가입 승인으로 계정이 만들어진 회원'),
       card('전환', 'onboard', '오리엔테이션 완료율', rate(cur.onboarded, cur.signups), rate(prev.onboarded, prev.signups), '%', '기간 안에 가입한 회원 중 챌린저(L1) 이상이 된 비율'),
       card('참여', 'active', '활동 회원', cur.active, pv(prev.active), '명', `정회원 ${members}명 중 ${rate(cur.active, members) ?? '-'}% · 회원 공간 방문이나 모임 출석·도전 기록·성과 기록·글·댓글이 있는 회원`),
       card('참여', 'checkin', '그룹 모임 출석률', cur.ck.rate, prev.ck.rate, '%', `기간 안에 마감한 그룹 모임 ${cur.ck.sessions}번 · 출석 ${cur.ck.ok}/${cur.ck.n} (공결 제외)`),

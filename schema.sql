@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS applications (
   phone TEXT,
   form TEXT NOT NULL,                        -- JSON 지원서 답변
   status TEXT NOT NULL DEFAULT 'pending',    -- pending | approved | rejected
-  invite_code TEXT,
+  invite_code TEXT,                          -- 예전 방식(v2.4.1까지): 승인 후 초대 코드로 가입
+  password_hash TEXT,                        -- v2.5: 신청서에서 정한 비밀번호(해시). 승인하면 회원 계정으로 옮기고 지운다
   note TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   decided_at TEXT,

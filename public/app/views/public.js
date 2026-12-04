@@ -17,12 +17,12 @@ export function paperCard(p) {
 }
 
 export async function login() {
-  const html = `<div class="wrap auth"><div class="auth-art"><img src="/assets/img/act-kickoff-sm.webp" width="480" height="300" alt="그룹원들이 테이블에 모여 계획을 세우는 모습"></div><div class="card"><h2>로그인</h2><form class="form" data-form="login">${field('이메일 (회원 아이디)', input('email', { type: 'email', required: true }))}${field('비밀번호', input('password', { type: 'password', required: true }))}<div class="form-error error"></div><button class="btn primary block" type="submit">로그인</button></form><div class="divider"></div><p class="small muted" style="margin:0">아직 계정이 없나요? <a href="#/register">초대 코드로 가입</a> · <a href="/apply/">회원 신청</a></p></div></div>`;
+  const html = `<div class="wrap auth"><div class="auth-art"><img src="/assets/img/act-kickoff-sm.webp" width="480" height="300" alt="그룹원들이 테이블에 모여 계획을 세우는 모습"></div><div class="card"><h2>로그인</h2><form class="form" data-form="login">${field('이메일 (회원 아이디)', input('email', { type: 'email', required: true }))}${field('비밀번호', input('password', { type: 'password', required: true }))}<div class="form-error error"></div><button class="btn primary block" type="submit">로그인</button></form><div class="divider"></div><p class="small muted" style="margin:0">아직 회원이 아니면 <a href="/apply/">회원 신청</a>을 해 주세요. 승인되면 신청할 때 정한 비밀번호로 바로 로그인할 수 있습니다.<br><span style="font-size:.85em">예전에 초대 코드를 받은 분은 <a href="#/register">초대 코드로 가입</a></span></p></div></div>`;
   return { html, mount(root) { bindForms(root, { async login(d) { await post('/auth/login', d); await state.refreshMe(); const after = sessionStorage.getItem('machal_after_login'); sessionStorage.removeItem('machal_after_login'); go(after && after !== '#/login' ? after : '#/dashboard'); } }); } };
 }
 
 export async function register() {
-  const html = `<div class="wrap auth"><div class="auth-art"><img src="/assets/img/act-invite-sm.webp" width="480" height="300" alt="운영진이 문을 열고 새 회원들을 맞이하는 모습"></div><div class="card"><h2>초대 코드로 가입</h2><p class="muted small">운영본부가 보낸 초대 코드와 지원서에 적은 이메일이 필요합니다.</p><form class="form" data-form="reg">
+  const html = `<div class="wrap auth"><div class="auth-art"><img src="/assets/img/act-invite-sm.webp" width="480" height="300" alt="운영진이 문을 열고 새 회원들을 맞이하는 모습"></div><div class="card"><h2>초대 코드로 가입</h2><p class="muted small">예전에 초대 코드를 받은 분만 여기서 가입합니다. 지금은 신청서가 승인되면 바로 가입이 끝나니, 신청서의 이메일과 비밀번호로 <a href="#/login">로그인</a>하세요.</p><form class="form" data-form="reg">
     ${field('초대 코드', input('invite_code', { required: true, placeholder: 'MC-XXXXXX' }))}
     ${field('이메일 (회원 아이디, 신청서와 같은 이메일)', input('email', { type: 'email', required: true }))}
     <div class="form-cols">${field('이름', input('name', { required: true }))}${field('닉네임', input('nickname', { placeholder: '비워 두면 신청서에 적은 닉네임' }))}</div>

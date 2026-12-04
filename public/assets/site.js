@@ -147,11 +147,11 @@
       for (const el of form.elements) {
         if (!el.name) continue;
         if (el.type === 'checkbox') { if (el.name === 'interests') { (o.interests = o.interests || []); if (el.checked) o.interests.push(el.value); } else o[el.name] = el.checked; }
-        else o[el.name] = el.value.trim();
+        else o[el.name] = el.type === 'password' ? el.value : el.value.trim();
       }
       return o;
     };
-    form.addEventListener('input', () => { try { const d = collect(); delete d.consent_privacy; localStorage.setItem(KEY, JSON.stringify(d)); } catch {} });
+    form.addEventListener('input', () => { try { const d = collect(); delete d.consent_privacy; delete d.consent_terms; delete d.password; delete d.password2; localStorage.setItem(KEY, JSON.stringify(d)); } catch {} });
     form.addEventListener('submit', async e => {
       e.preventDefault();
       msg.textContent = '';
@@ -166,6 +166,9 @@
       if (!d.age || !Number.isInteger(age) || age < 1 || age > 120) return bad('나이를 숫자로 적어 주세요', 'age');
       if (age < 14) return bad('만 14세 미만은 회원 신청을 할 수 없습니다', 'age');
       if ((d.interests || []).includes('etc') && !d.interest_other) return bad('기타 관심 분야를 적어 주세요', 'interest_other');
+      if ((d.password || '').length < 8) return bad('비밀번호는 8자 이상으로 정해 주세요', 'password');
+      if (d.password !== d.password2) return bad('비밀번호 확인이 맞지 않습니다', 'password2');
+      if (!d.consent_terms) return bad('이용약관에 동의해야 신청할 수 있습니다', 'consent_terms');
       if (!d.consent_privacy) return bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다', 'consent_privacy');
       d.interests = (d.interests || []).join(',');
       const btn = $('button[type="submit"]', form); btn.disabled = true; const old = btn.textContent; btn.textContent = '보내는 중…';

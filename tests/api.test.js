@@ -13,23 +13,35 @@ await expectFail(c.post('/setup', { email: 'x@x.kr', password: 'password1', name
 const admin = await expectOk(c.get('/me', { as: 'admin' }));
 eq([admin.level, admin.role], ['L5', 'staff'], 'admin is L5 staff');
 
-// 1. 가입 신청 → 승인 → 초대 코드 → 가입 → 온보딩
+// 1. 가입 신청(비밀번호 포함) → 승인하면 바로 가입 → 로그인 → 온보딩
 async function join(key, name, level) {
   const email = `${key}@test.kr`;
   await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, interests: 'S-01' }), 400, 'apply needs privacy consent');
-  await expectFail(c.post('/apply', { name, email, nickname: name, interests: 'S-01', consent_privacy: true }), 400, 'apply needs age');
-  await expectFail(c.post('/apply', { name, email, nickname: name, age: 13, consent_privacy: true }), 400, 'apply under 14 refused');
-  await expectOk(c.post('/apply', { name, email, nickname: name, age: 30, region: '서울', interests: 'S-01,S-02,etc', interest_other: '반려동물', strengths: '정리', consent_privacy: true, experience: '예전 문항은 저장 안 함' }), 'apply ' + key);
-  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, consent_privacy: true }), 400, 'duplicate application');
+  await expectFail(c.post('/apply', { name, email, nickname: name, interests: 'S-01', password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply needs age');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, password: 'short', password2: 'short', consent_terms: true, consent_privacy: true }), 400, 'apply needs 8+ char password');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, password: 'password1', password2: 'password2', consent_terms: true, consent_privacy: true }), 400, 'apply password confirm');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, password: 'password1', password2: 'password1', consent_privacy: true }), 400, 'apply needs terms consent');
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 13, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply under 14 refused');
+  await expectOk(c.post('/apply', { name, email, nickname: name, age: 30, region: '서울', interests: 'S-01,S-02,etc', interest_other: '반려동물', strengths: '정리', password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true, experience: '예전 문항은 저장 안 함' }), 'apply ' + key);
+  await expectFail(c.post('/apply', { name, email, nickname: name, age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'duplicate application');
   const apps = await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }));
   const app = apps.find(a => a.email === email);
   ok(app.form.age === 30 && app.form.region === '서울' && app.form.interest_other === '반려동물' && !('experience' in app.form) && !('consent_public' in app.form), 'new application fields stored, old ones dropped');
+  ok(!('password_hash' in app) && !app.legacy && !JSON.stringify(app).includes('password'), 'password never sent to admin screen');
+  // 승인 전에는 로그인할 수 없고, 비밀번호가 맞으면 심사 중이라고 알려 준다
+  const early = await c.post('/auth/login', { email, password: 'password1' }, { as: key });
+  ok(early.status === 401 && /확인하고 있습니다/.test(early.data.error), 'pending applicant told application is under review');
+  const wrongPw = await c.post('/auth/login', { email, password: 'nope12345' }, { as: key });
+  ok(wrongPw.status === 401 && !/확인하고 있습니다/.test(wrongPw.data.error), 'wrong password reveals nothing');
+  db.db.prepare('DELETE FROM login_attempts').run();
   const dec = await expectOk(c.post(`/admin/applications/${app.id}`, { decision: 'approve' }, { as: 'admin' }));
-  ok(/^MC-[A-Z0-9]{6}$/.test(dec.invite_code), 'invite code format ' + dec.invite_code);
-  await expectFail(c.post('/auth/register', { invite_code: 'MC-WRONG0', email, password: 'password1', name, nickname: name, agree_terms: true, agree_privacy: true }, { as: key }), 400, 'bad code');
-  await expectFail(c.post('/auth/register', { invite_code: dec.invite_code, email, password: 'password1', name, nickname: name }, { as: key }), 400, 'register needs terms consent');
-  await expectOk(c.post('/auth/register', { invite_code: dec.invite_code.toLowerCase(), email, password: 'password1', name, nickname: name, agree_terms: true, agree_privacy: true }, { as: key }), 'register ' + key);
-  await expectFail(c.post('/auth/register', { invite_code: dec.invite_code, email, password: 'password1', name, nickname: name, agree_terms: true, agree_privacy: true }, { as: key + '2' }), 400, 'code reuse blocked');
+  ok(dec.mode === 'joined' && dec.user_id && dec.nickname === name && dec.email === email && !dec.invite_code, 'approve creates the account at once');
+  ok(dec.chat && dec.chat.url.startsWith('https://'), 'approve returns group chat link for the welcome message');
+  await expectFail(c.post(`/admin/applications/${app.id}`, { decision: 'approve' }, { as: 'admin' }), 400, 'approve twice blocked');
+  const row = db.db.prepare('SELECT status, password_hash FROM applications WHERE id = ?').get(app.id);
+  ok(row.status === 'joined' && row.password_hash === null, 'application password cleared after approval');
+  eq(db.db.prepare("SELECT kind FROM consents WHERE subject_type = 'user' AND subject_id = ? ORDER BY kind").all(dec.user_id).map(r => r.kind), ['privacy', 'terms'], 'consents carried to member');
+  await expectOk(c.post('/auth/login', { email, password: 'password1' }, { as: key }), 'login after approval ' + key);
   let me = await expectOk(c.get('/me', { as: key }));
   eq(me.nickname, name, 'nickname set');
   ok(me.interests === 'S-01,S-02', 'etc interest not copied to profile');
@@ -336,7 +348,7 @@ console.log('비밀번호 ok');
 
 // 12. v1.1 — 동의 기록 · 로그인 시도 제한 · CSV 내려받기 · 회원 탈퇴
 const consentRows = db.db.prepare("SELECT subject_type, kind, COUNT(*) AS c FROM consents GROUP BY subject_type, kind ORDER BY subject_type, kind").all().map(r => `${r.subject_type}:${r.kind}:${r.c}`);
-eq(consentRows, ['application:privacy:6', 'user:privacy:6', 'user:terms:6'], 'consents recorded');
+eq(consentRows, ['application:privacy:6', 'application:terms:6', 'user:privacy:6', 'user:terms:6'], 'consents recorded');
 for (let i = 0; i < 10; i++) await expectFail(c.post('/auth/login', { email: 'f@test.kr', password: 'nope' + i }, { as: 'rl' }), 401, 'wrong pw ' + i);
 await expectFail(c.post('/auth/login', { email: 'f@test.kr', password: 'password1' }, { as: 'rl' }), 429, 'rate limited after 10 failures');
 db.db.exec("UPDATE login_attempts SET created_at = datetime('now','-20 minutes')");
@@ -368,9 +380,13 @@ ok(ghost.email.endsWith('@deleted.invalid') && ghost.name === '탈퇴회원' && 
 eq(db.db.prepare("SELECT COUNT(*) AS c FROM applications WHERE email = 'f@test.kr'").get().c, 0, 'application anonymized');
 await expectFail(c.post('/me/withdraw', { password: 'adminpass1' }, { as: 'admin' }), 400, 'last staff cannot withdraw');
 // 오래된 미가입 신청서 파기
-await expectOk(c.post('/apply', { name: '미가입자', email: 'nojoin@test.kr', nickname: '미가입자', age: 30, consent_privacy: true }));
+await expectOk(c.post('/apply', { name: '미가입자', email: 'nojoin@test.kr', nickname: '미가입자', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
 const nj = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'nojoin@test.kr');
-await expectOk(c.post(`/admin/applications/${nj.id}`, { decision: 'approve' }, { as: 'admin' }));
+// 예전 신청서(비밀번호 없음)는 초대 코드 방식으로 승인된다
+db.db.prepare('UPDATE applications SET password_hash = NULL WHERE id = ?').run(nj.id);
+ok((await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.id === nj.id).legacy, 'legacy application flagged');
+const njd = await expectOk(c.post(`/admin/applications/${nj.id}`, { decision: 'approve' }, { as: 'admin' }));
+ok(njd.mode === 'invite' && /^MC-[A-Z0-9]{6}$/.test(njd.invite_code), 'legacy application gets invite code');
 db.db.exec(`UPDATE applications SET decided_at = datetime('now','-7 months') WHERE id = ${nj.id}`);
 await expectOk(c.get('/admin/dashboard', { as: 'admin' }));
 const purged = db.db.prepare('SELECT name, email, status, invite_code FROM applications WHERE id = ?').get(nj.id);
@@ -396,6 +412,7 @@ console.log('v1.1 동의·로그인 제한·내보내기·탈퇴·파기 ok');
     CREATE TABLE group_members (id INTEGER PRIMARY KEY, challenge_id INTEGER, user_id INTEGER, role TEXT, status TEXT);
     CREATE TABLE events (id INTEGER PRIMARY KEY, type TEXT, title TEXT);
     CREATE TABLE posts (id INTEGER PRIMARY KEY, board TEXT);
+    CREATE TABLE applications (id INTEGER PRIMARY KEY, email TEXT, invite_code TEXT);
     INSERT INTO users (id, nickname, level) VALUES (1, '그룹장', 'L4'), (2, '그룹원', 'L2');
     INSERT INTO challenges VALUES (1, '정산 중', 'group', 'settling', 1), (2, '심사 중', 'group', 'review', 2), (3, '솔로', 'solo', 'active', 2);
     INSERT INTO group_members VALUES (1, 1, 1, 'leader', 'active'), (2, 1, 2, 'maker', 'active');
@@ -403,7 +420,7 @@ console.log('v1.1 동의·로그인 제한·내보내기·탈퇴·파기 ok');
     INSERT INTO posts VALUES (1, 'swap');`);
   const cols = t => old.db.prepare(`PRAGMA table_info(${t})`).all().map(r => r.name);
   await runMigrations(old); await runMigrations(old);
-  ok(cols('users').includes('can_lead') && cols('challenges').includes('policy') && cols('challenges').includes('goal_metric') && cols('events').includes('topics') && cols('group_members').includes('leave_note'), 'migrations add v2 columns');
+  ok(cols('users').includes('can_lead') && cols('challenges').includes('policy') && cols('challenges').includes('goal_metric') && cols('events').includes('topics') && cols('group_members').includes('leave_note') && cols('applications').includes('password_hash'), 'migrations add v2 columns');
   eq(old.db.prepare('SELECT stage, type FROM challenges ORDER BY id').all().map(r => r.stage + ':' + r.type), ['active:challenge', 'stopped:challenge', 'active:challenge'], 'old stages mapped');
   eq(old.db.prepare("SELECT role FROM group_members WHERE id = 2").get().role, 'member', 'old roles mapped');
   eq(old.db.prepare('SELECT type FROM events ORDER BY id').all().map(r => r.type), ['regular', 'showcase'], 'old event types mapped');
@@ -503,10 +520,10 @@ await expectOk(c.put(`/admin/rounds/${round.id}`, { status: 'active' }, { as: 'a
 eq((await c.get('/public/stats')).data.round, null, 'no open round');
 await expectOk(c.post('/admin/rounds', { name: '2기', start_date: nextYear + '-03-01', end_date: nextYear + '-05-24', status: 'open', recruit_until: nextYear + '-02-20' }, { as: 'admin' }));
 eq((await c.get('/public/stats')).data.round.name, '2기', 'open round public');
-for (const k of ['g1', 'g2']) await expectOk(c.post('/apply', { name: k, email: `${k}@test.kr`, nickname: '닉' + k, age: 30, consent_privacy: true }));
+for (const k of ['g1', 'g2']) await expectOk(c.post('/apply', { name: k, email: `${k}@test.kr`, nickname: '닉' + k, age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
 const pend = await expectOk(c.get('/admin/applications?status=pending&q=g', { as: 'admin' }));
 const bulk = await expectOk(c.post('/admin/applications/bulk', { ids: pend.map(a => a.id) }, { as: 'admin' }));
-ok(bulk.approved.length === 2 && bulk.approved.every(a => /^MC-/.test(a.invite_code)), 'bulk approve');
+ok(bulk.approved.length === 2 && bulk.approved.every(a => a.mode === 'joined' && a.user_id), 'bulk approve creates accounts');
 // 감사 로그 필터 · 시스템 · 백업 · 규칙 되돌리기
 const au = await expectOk(c.get('/admin/audit?action=broadcast', { as: 'admin' }));
 ok(au.rows.length === 1 && au.actors.length >= 1, 'audit filter');
@@ -759,7 +776,7 @@ console.log('v1.3 이용 통계·KPI ok');
   await expectOk(c.put('/admin/site', { reason: '모집 마감', applications_open: false, applications_closed_message: '1월 모집은 12월 15일에 열립니다', banner: { enabled: true, text: '12월 정기모임 신청 중', link: '/app/#/events', audience: 'all' } }, { as: 'admin' }));
   const nt = await expectOk(c.get('/public/notice'));
   ok(!nt.applications.open && nt.applications.message.includes('12월 15일') && nt.banner.text === '12월 정기모임 신청 중' && nt.banner.audience === 'all' && nt.banner.v > 0, 'notice reflects site settings');
-  await expectFail(c.post('/apply', { name: '닫힘', email: 'closed@test.kr', nickname: '닫힘', age: 30, consent_privacy: true }), 400, 'apply refused while closed');
+  await expectFail(c.post('/apply', { name: '닫힘', email: 'closed@test.kr', nickname: '닫힘', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply refused while closed');
   ok((await expectOk(c.get('/admin/site', { as: 'b' }))).site.applications_open === false, 'staff can read site settings');
   await expectOk(c.put('/admin/site', { reason: '기한 지난 공지', applications_open: true, banner: { enabled: true, text: '지난 공지', until: '2020-01-01' } }, { as: 'admin' }));
   const nt2 = await expectOk(c.get('/public/notice'));
@@ -847,21 +864,41 @@ console.log('v1.3 이용 통계·KPI ok');
 }
 // ───────── v2.4.1 닉네임 ─────────
 {
-  await expectFail(c.post('/apply', { name: '닉없음', email: 'nonick@test.kr', age: 30, consent_privacy: true }), 400, 'apply needs nickname');
-  await expectFail(c.post('/apply', { name: '중복', email: 'dupnick@test.kr', nickname: '리더a', age: 30, consent_privacy: true }), 400, 'apply nickname taken (case-insensitive)');
-  await expectFail(c.post('/apply', { name: '골뱅이', email: 'atnick@test.kr', nickname: 'a@b', age: 30, consent_privacy: true }), 400, 'apply nickname format');
-  await expectOk(c.post('/apply', { name: '새회원', email: 'newnick@test.kr', nickname: '새벽러너', age: 30, consent_privacy: true }));
+  await expectFail(c.post('/apply', { name: '닉없음', email: 'nonick@test.kr', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply needs nickname');
+  await expectFail(c.post('/apply', { name: '중복', email: 'dupnick@test.kr', nickname: '리더a', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply nickname taken (case-insensitive)');
+  await expectFail(c.post('/apply', { name: '골뱅이', email: 'atnick@test.kr', nickname: 'a@b', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'apply nickname format');
+  await expectOk(c.post('/apply', { name: '새회원', email: 'newnick@test.kr', nickname: '새벽러너', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
   const ap = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'newnick@test.kr');
   eq(ap.form.nickname, '새벽러너', 'application nickname stored');
+  // 신청 뒤에 다른 회원이 같은 닉네임을 먼저 쓰게 되면 승인할 때 숫자를 붙인다
+  await expectOk(c.put('/me/profile', { nickname: '새벽러너' }, { as: 'b' }));
   const dc = await expectOk(c.post(`/admin/applications/${ap.id}`, { decision: 'approve' }, { as: 'admin' }));
-  await expectOk(c.post('/auth/register', { invite_code: dc.invite_code, email: 'newnick@test.kr', password: 'password1', name: '새회원', agree_terms: true, agree_privacy: true }, { as: 'nn' }));
-  eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '새벽러너', 'register uses application nickname when blank');
+  ok(dc.nickname === '새벽러너2' && dc.nickname_changed, 'nickname collision resolved on approval');
+  await expectOk(c.put('/me/profile', { nickname: '메이커B' }, { as: 'b' }));
+  await expectOk(c.post('/auth/login', { email: 'newnick@test.kr', password: 'password1' }, { as: 'nn' }));
+  eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '새벽러너2', 'member uses approved nickname');
+  // 예전 방식: 초대 코드로 가입 (비밀번호 없이 받은 신청서)
+  await expectOk(c.post('/apply', { name: '옛신청', email: 'legacy@test.kr', nickname: '옛신청', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
+  const lg = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'legacy@test.kr');
+  db.db.prepare('UPDATE applications SET password_hash = NULL WHERE id = ?').run(lg.id);
+  const lgd = await expectOk(c.post(`/admin/applications/${lg.id}`, { decision: 'approve' }, { as: 'admin' }));
+  await expectFail(c.post('/auth/register', { invite_code: 'MC-WRONG0', email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg' }), 400, 'bad code');
+  await expectOk(c.post('/auth/register', { invite_code: lgd.invite_code.toLowerCase(), email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg' }));
+  eq((await expectOk(c.get('/me', { as: 'lg' }))).nickname, '옛신청', 'legacy register uses application nickname');
+  await expectFail(c.post('/auth/register', { invite_code: lgd.invite_code, email: 'legacy@test.kr', password: 'password1', name: '옛신청', agree_terms: true, agree_privacy: true }, { as: 'lg2' }), 400, 'code reuse blocked');
+  // 이미 가입한 이메일로는 다시 신청할 수 없다
+  await expectFail(c.post('/apply', { name: '또', email: 'legacy@test.kr', nickname: '또신청', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'member email cannot apply again');
+  // 반려하면 비밀번호를 지운다
+  await expectOk(c.post('/apply', { name: '반려', email: 'rej@test.kr', nickname: '반려자', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }));
+  const rj = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'rej@test.kr');
+  await expectOk(c.post(`/admin/applications/${rj.id}`, { decision: 'reject', note: '테스트' }, { as: 'admin' }));
+  eq(db.db.prepare('SELECT password_hash FROM applications WHERE id = ?').get(rj.id).password_hash, null, 'password cleared on reject');
   await expectFail(c.put('/me/profile', { nickname: '메이커B' }, { as: 'nn' }), 400, 'profile nickname taken');
   await expectFail(c.put('/me/profile', { nickname: 'x' }, { as: 'nn' }), 400, 'profile nickname too short');
   await expectOk(c.put('/me/profile', { nickname: '아침러너' }, { as: 'nn' }));
   eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '아침러너', 'nickname changed');
   await expectOk(c.put('/me/profile', { nickname: '아침러너', phone: '010-1111-2222' }, { as: 'nn' }));
-  ok((await expectOk(c.get('/admin/audit?action=nickname.change', { as: 'admin' }))).rows.length === 1, 'nickname change audited once');
-  console.log('v2.4.1 닉네임 ok');
+  ok((await expectOk(c.get('/admin/audit?action=nickname.change', { as: 'admin' }))).rows.length === 3, 'nickname changes audited (unchanged nickname not logged)');
+  console.log('v2.4.1 닉네임 · v2.5 승인하면 바로 가입 ok');
 }
 console.log('\nAPI 전체 흐름 테스트 통과 ✔');

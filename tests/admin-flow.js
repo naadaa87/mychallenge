@@ -166,6 +166,22 @@ await fetch(BASE + `/api/admin/staff/${bId}/scopes`, { method: 'POST', headers: 
 await go('#/admin/data');
 ok(await ev(`document.body.innerText.includes('데이터 정리') && document.body.innerText.includes('만료된 로그인 기록')`), '데이터·백업에 데이터 정리가 보인다');
 
+// 6-0. 가입 신청 승인 = 바로 가입 (v2.5)
+{
+  const em = `ui${Date.now()}@test.kr`;
+  await fetch(BASE + '/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: '화면승인', email: em, nickname: '화면' + String(Date.now()).slice(-5), age: 31, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }) });
+  await go('#/admin/applications');
+  await wait(600);
+  ok(await ev(`[...document.querySelectorAll('button[data-act=approve]')].some(b => b.textContent.includes('바로 가입'))`), '가입 신청에 "승인 → 바로 가입" 버튼이 보인다');
+  await ev(`(() => { const card = [...document.querySelectorAll('.app-card')].find(c => c.textContent.includes('${em}')); card.querySelector('button[data-act=approve]').click(); })()`);
+  await wait(900);
+  const copy = await ev(`document.querySelector('.modal [data-copy]')?.dataset.copy || ''`);
+  ok(copy.includes('/app/#/login') && copy.includes('${em}'.replace('${em}', em)) && copy.includes('https://open.kakao.com/'), '승인 안내문에 로그인 주소·아이디·단체카톡방 링크가 들어 있다');
+  await ev(`document.querySelector('.modal [data-close-modal]')?.click()`);
+  await go('#/admin/applications?status=joined');
+  await wait(600);
+  ok(await ev(`[...document.querySelectorAll('.app-card')].some(c => c.textContent.includes('${em}') && c.querySelector('[data-copy]'))`), '가입 완료 탭에서도 안내문을 다시 복사할 수 있다');
+}
 // 6-1. 검색 노출 (v2.3)
 await go('#/admin/seo');
 await wait(700);

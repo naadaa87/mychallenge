@@ -159,7 +159,7 @@ async function content(P, query) {
   const D = d.detail;
   const mini = (rows, f, emptyText = '기록이 없습니다') => rows.length ? `<ul class="kpi-mini">${rows.map(f).join('')}</ul>` : `<p class="muted small" style="margin:0 0 10px">${emptyText}</p>`;
   const pathName = x => x.startsWith('/app') ? x.replace(/\/\d+(?=\/|$)/g, '/:id') : x;
-  const GOALS = { 'goal:apply': '가입 신청서 제출', 'goal:signup': '초대 코드로 가입 완료' };
+  const GOALS = { 'goal:apply': '가입 신청서 제출', 'goal:signup': '초대 코드로 가입 완료(예전 방식)' };
   const detailHtml = D ? `<section class="card kpi-detail"><div class="card-head"><h3>${esc(D.title || D.path)} <small class="muted">${esc(D.path)}</small></h3><div class="row"><a class="btn sm ghost" href="${esc(D.path)}" target="_blank" rel="noopener">페이지 열기</a><a class="btn sm ghost" href="${'#/kpi' + qs({ tab: 'content', ...P })}">닫기</a></div></div>
       <div class="kpi-grid kpi-4">${T('페이지뷰', D.views, null, '회', `방문자 ${num(D.visitors)}명 · 첫 페이지로 들어옴 ${num(D.entries)}회`)}${T('평균 머문 시간', D.avg_sec, null, '초', '페이지 하나를 본 평균 시간', { fmt: 'dur' })}${T('스크롤', D.scroll, null, '%', '방문마다 가장 많이 내려 본 위치의 평균')}${T('여기서 떠남', D.exit_rate, null, '%', `이 페이지를 마지막으로 보고 나간 비율 · 바로 나감 ${pct(D.bounce_rate)}`, { better: 'down' })}</div>
       ${columns(D.series, labelsFor(d.period, d.labels), { unit: '회', height: 80 })}

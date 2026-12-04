@@ -7,7 +7,7 @@ import {
 } from './util.js';
 import { LEVELS, LEVEL_NAMES, FIELDS, BADGE_NAMES, GROUP_TYPES, GROUP_STAGES, GROUP_ROLES, GOAL_METRICS, EVENT_TYPES, EVENT_TOPICS, LEGACY_POINT_LABELS, DEFAULT_SETTINGS, levelIndex } from './rules.js';
 import { loadGroup, activeMembers, groupAttendance, emptyStats, closeSession, autoCloseSessions, kstNow } from './group-routes.js';
-import { onboardingRows, memberOnboarding } from './community-routes.js';
+import { onboardingRows, memberOnboarding, chatInfo } from './community-routes.js';
 
 // ───────────────────────── 스키마 보강 (기존 표에 열 추가·자료 옮기기) ─────────────────────────
 // 한 번씩만 실행하고 schema_migrations에 기록한다. 이미 있는 열을 더하려다 난 오류는 넘어간다.
@@ -54,6 +54,8 @@ export const MIGRATIONS = [
   ['2026-11-23-chat-posts', "CREATE TABLE IF NOT EXISTS chat_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, body TEXT NOT NULL, member_ids TEXT, posted_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')))"],
   ['2026-11-24-users-staff-scopes', 'ALTER TABLE users ADD COLUMN staff_scopes TEXT'],
   ['2026-11-24-sessions-ua', 'ALTER TABLE sessions ADD COLUMN ua TEXT'],
+  // v2.5 승인하면 바로 가입: 신청서에서 비밀번호를 받는다
+  ['2026-12-04-applications-password', 'ALTER TABLE applications ADD COLUMN password_hash TEXT'],
 ];
 export async function runMigrations(db) {
   const done = new Set((await all(db, 'SELECT id FROM schema_migrations')).map(r => r.id));
@@ -265,28 +267,28 @@ export function registerAdminRoutes(on, h) {
   });
 
   // ─────────────────────────────── 가입 신청 ───────────────────────────────
-  on('GET', '/admin/applications', async ({ db, user, query }) => {
+  on('GET', '/admin/applications', async ({ db, user, query, settings }) => {
     requireStaff(user);
     const status = ['pending', 'approved', 'joined', 'rejected'].includes(query.status) ? query.status : 'pending';
     const like = `%${String(query.q || '').trim()}%`;
     const rows = await all(db, `SELECT a.*, CAST(julianday('now') - julianday(a.created_at) AS INTEGER) AS waiting_days,
       (SELECT COUNT(*) FROM admin_notes n WHERE n.ref_type = 'application' AND n.ref_id = a.id) AS notes
       FROM applications a WHERE a.status = ? AND (a.name LIKE ? OR a.email LIKE ?) ORDER BY a.created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 300`, status, like, like);
-    return rows.map(r => ({ ...r, form: parseJ(r.form, {}) }));
+    const chat = chatInfo(settings);
+    // 비밀번호 해시는 화면에 보내지 않는다. legacy: 예전 방식(초대 코드) 신청서
+    return rows.map(({ password_hash, ...r }) => ({ ...r, legacy: !password_hash && r.status === 'pending', form: parseJ(r.form, {}), chat }));
   });
-  on('POST', '/admin/applications/bulk', async ({ db, request, user }) => {
+  on('POST', '/admin/applications/bulk', async ({ db, request, user, settings }) => {
     requireStaff(user); const b = await readJson(request);
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean).slice(0, 100);
     if (!ids.length) throw bad('승인할 신청을 골라 주세요');
     const out = [];
     for (const id of ids) {
       const a = await one(db, "SELECT * FROM applications WHERE id = ? AND status = 'pending'", id); if (!a) continue;
-      const code = inviteCode();
-      await run(db, "UPDATE applications SET status = 'approved', invite_code = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?", code, user.id, a.id);
-      await audit(db, user.id, 'application.approve', 'applications:' + a.id, { bulk: true });
-      out.push({ id: a.id, name: a.name, email: a.email, invite_code: code });
+      try { out.push(await h.approveApplication(db, a, user.id)); }
+      catch (e) { out.push({ id: a.id, name: a.name, email: a.email, error: e.message }); }
     }
-    return { approved: out };
+    return { approved: out, chat: chatInfo(settings) };
   });
 
   // ─────────────────────────────── 회원 ───────────────────────────────

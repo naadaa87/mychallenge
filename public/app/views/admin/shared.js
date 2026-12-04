@@ -104,7 +104,19 @@ export function mountShell(root) {
   document.addEventListener('click', e => { if (!root.contains(e.target) || !e.target.closest('.adm-search')) close(); }, { capture: true });
 }
 
-// 가입 승인 안내문 (가입 신청·신규 회원 정착 화면에서 복사)
+// 가입 승인 안내문 (v2.5: 승인하면 바로 가입). 단체카톡방 주소가 켜져 있으면 함께 넣는다
+export const welcomeMessage = (r, chat) => [
+  `안녕하세요, ${r.name ? r.name + '님. ' : ''}마이챌린지(마챌) 운영본부입니다.`,
+  '회원 신청이 승인되어 가입이 끝났습니다. 함께하게 되어 반갑습니다.',
+  '',
+  `■ 로그인: ${location.origin}/app/#/login`,
+  `아이디는 신청서에 적은 이메일(${r.email}), 비밀번호는 신청할 때 정한 비밀번호입니다.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`,
+  '로그인하면 5분짜리 오리엔테이션이 나옵니다. 마치면 챌린저(L1)가 되어 그룹에 참여할 수 있습니다.',
+  ...(chat ? ['', `■ ${chat.name}: ${chat.url}`, `${chat.code ? `참여 코드: ${chat.code}\n` : ''}대화방 프로필 이름은 마챌 닉네임${r.nickname ? `(${r.nickname})` : ''}으로 맞춰 주세요. 정기모임 일정과 새 그룹 소식을 이곳에서 알려 드립니다.`] : []),
+  '',
+  '비밀번호가 기억나지 않으면 이 대화로 알려 주세요. 임시 비밀번호를 보내 드립니다.',
+].join('\n');
+// 예전 방식(초대 코드) 안내문 — v2.4.1 이전에 받은 신청서에만 쓴다
 export const inviteMessage = (code, email) => `안녕하세요, 마이챌린지(마챌) 운영본부입니다.\n가입 신청이 승인되었습니다.\n\n가입 페이지: ${location.origin}/app/#/register\n초대 코드: ${code}\n\n지원서에 적은 이메일(${email})로 가입해 주세요. 가입하고 5분짜리 오리엔테이션을 마치면 챌린저(L1)가 됩니다. 그다음 화면에서 마챌 단체카톡방 참여 방법을 안내해 드려요.`;
 export function copyBtn(text, label = '복사') { return `<button class="btn sm" type="button" data-copy="${esc(text)}">${label}</button>`; }
 export function bindCopy(root) {

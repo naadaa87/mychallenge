@@ -140,18 +140,22 @@ on('POST', '/apply', async ({ db, request, settings }) => {
   const age = Number(String(b.age ?? '').trim());
   if (!String(b.age ?? '').trim() || !Number.isInteger(age) || age < 1 || age > 120) throw bad('나이를 숫자로 적어 주세요');
   if (age < 14) throw bad('만 14세 미만은 회원 신청을 할 수 없습니다');
+  if (String(b.password || '').length < 8) throw bad('비밀번호는 8자 이상으로 정해 주세요');
+  if (b.password2 != null && b.password2 !== b.password) throw bad('비밀번호 확인이 맞지 않습니다');
+  if (!b.consent_terms) throw bad('이용약관에 동의해야 신청할 수 있습니다');
   if (!b.consent_privacy) throw bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다');
   const nickname = await checkNickname(db, b.nickname);
+  if (await one(db, "SELECT id FROM users WHERE email = ? AND status != 'removed'", b.email.toLowerCase())) throw bad('이미 가입된 이메일입니다. 로그인해 주세요');
   const dup = await one(db, "SELECT id FROM applications WHERE email = ? AND status = 'pending'", b.email.toLowerCase());
-  if (dup) throw bad('이미 접수된 신청이 있습니다. 운영본부의 연락을 기다려 주세요');
+  if (dup) throw bad('이미 접수된 신청이 있습니다. 운영진이 확인하면 바로 로그인할 수 있습니다');
   const form = {};
   // v2.4 신청서 문항: 나이·활동 지역·관심 분야(기타 직접 입력)·자신 있는 능력. 예전 문항(가능 시간, 경험 등)은 받지 않는다.
   form.nickname = nickname;
   form.age = age;
   for (const k of ['region', 'job', 'interests', 'interest_other', 'want_group', 'project_idea', 'strengths', 'referrer', 'question']) form[k] = str(b[k], 1000);
   if (!String(form.interests || '').split(',').includes('etc')) form.interest_other = null;
-  const id = await insert(db, 'INSERT INTO applications (name, email, phone, form) VALUES (?,?,?,?)', str(b.name, 50), b.email.toLowerCase(), str(b.phone, 30), J(form));
-  await recordConsents(db, request, 'application', id, ['privacy']);
+  const id = await insert(db, 'INSERT INTO applications (name, email, phone, form, password_hash) VALUES (?,?,?,?,?)', str(b.name, 50), b.email.toLowerCase(), str(b.phone, 30), J(form), await hashPassword(String(b.password)));
+  await recordConsents(db, request, 'application', id, ['terms', 'privacy']);
   await notifyStaff(db, '새 가입 신청', `${b.name}님이 지원했습니다.`, '#/admin/applications');
   return { ok: true, id };
 });
@@ -216,6 +220,11 @@ on('POST', '/auth/login', async ({ db, request }) => {
   const u = await one(db, 'SELECT id, password_hash, status FROM users WHERE email = ?', email);
   if (!u || !(await verifyPassword(String(b.password || ''), u.password_hash))) {
     await run(db, 'INSERT INTO login_attempts (email, ip) VALUES (?,?)', email, ip);
+    if (!u) {
+      // 비밀번호까지 맞는 신청서가 심사 중이면 그렇게 알려 준다 (다른 사람에게는 신청 여부를 드러내지 않는다)
+      const ap = await one(db, "SELECT password_hash FROM applications WHERE email = ? AND status = 'pending' AND password_hash IS NOT NULL ORDER BY id DESC LIMIT 1", email);
+      if (ap && await verifyPassword(String(b.password || ''), ap.password_hash)) throw unauth('회원 신청서를 확인하고 있습니다. 운영진이 승인하면 이 이메일과 비밀번호로 바로 로그인할 수 있습니다');
+    }
     await run(db, "DELETE FROM login_attempts WHERE created_at < datetime('now','-1 day')");
     throw unauth('이메일 또는 비밀번호가 맞지 않습니다');
   }
@@ -670,7 +679,7 @@ on('GET', '/leaderboard', async ({ db, user }) => {
 async function purgeOldApplications(db) {
   const old = await all(db, "SELECT id FROM applications WHERE status IN ('rejected','approved') AND decided_at IS NOT NULL AND decided_at < datetime('now','-6 months') AND email NOT LIKE '%@deleted.invalid'");
   for (const a of old) {
-    await run(db, "UPDATE applications SET name = '파기', email = ?, phone = NULL, form = '{}', invite_code = NULL, status = 'purged' WHERE id = ?", `purged-${a.id}@deleted.invalid`, a.id);
+    await run(db, "UPDATE applications SET name = '파기', email = ?, phone = NULL, form = '{}', invite_code = NULL, password_hash = NULL, status = 'purged' WHERE id = ?", `purged-${a.id}@deleted.invalid`, a.id);
     await run(db, "UPDATE consents SET ip = NULL WHERE subject_type = 'application' AND subject_id = ?", a.id);
   }
   return old.length;
@@ -678,18 +687,52 @@ async function purgeOldApplications(db) {
 // 그룹 운영(그룹·모임·출석·기록·성과·그룹리더 신청·발표 신청) API는 _lib/group-routes.js 에 있다.
 registerGroupRoutes(on);
 // 현황·회원·그룹리더·그룹·알림·커뮤니티·일정·감사·백업 API는 _lib/admin-routes.js 에 있다.
-registerAdminRoutes(on, { purgeOldApplications, levelProgress });
+registerAdminRoutes(on, { purgeOldApplications, levelProgress, approveApplication: (...a) => approveApplication(...a) });
 // 이용 통계 수집(/t)과 KPI(/admin/kpi/*)는 _lib/kpi-routes.js 에 있다.
 registerKpiRoutes(on);
 registerCommunityRoutes(on);
 registerOwnerRoutes(on);
 registerSeoRoutes(on);
 
-on('POST', '/admin/applications/:id', async ({ db, request, user, params }) => {
+// 가입 승인 (v2.5): 신청서에서 비밀번호를 받았으면 승인과 동시에 회원 계정을 만든다.
+// 예전 신청서(비밀번호 없음)는 전처럼 초대 코드를 발급한다.
+async function approveApplication(db, a, staffId, note = null) {
+  const decided = "decided_at = datetime('now'), decided_by = ?";
+  if (!a.password_hash) {
+    const code = inviteCode();
+    await run(db, `UPDATE applications SET status = 'approved', invite_code = ?, note = COALESCE(?, note), ${decided} WHERE id = ?`, code, note, staffId, a.id);
+    await audit(db, staffId, 'application.approve', 'applications:' + a.id, { invite: true });
+    return { id: a.id, mode: 'invite', name: a.name, email: a.email, invite_code: code };
+  }
+  if (await one(db, 'SELECT id FROM users WHERE email = ?', a.email)) throw bad(`${a.email}은(는) 이미 가입된 이메일입니다`);
+  const form = parseJ(a.form, {});
+  // 신청 뒤에 같은 닉네임을 다른 회원이 먼저 쓰게 됐으면 숫자를 붙인다
+  const want = String(form.nickname || a.name || '회원').trim();
+  let nickname = want;
+  for (let i = 2; await one(db, "SELECT id FROM users WHERE lower(nickname) = lower(?) AND status != 'removed'", nickname); i++) nickname = `${[...want].slice(0, 17).join('')}${i}`;
+  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)",
+    a.email, a.password_hash, a.name, nickname, a.phone, str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200));
+  await run(db, `UPDATE applications SET status = 'joined', password_hash = NULL, invite_code = NULL, note = COALESCE(?, note), ${decided} WHERE id = ?`, note, staffId, a.id);
+  // 신청서에서 받은 동의(이용약관·개인정보)를 회원 기록으로 옮긴다
+  await run(db, "INSERT INTO consents (subject_type, subject_id, kind, version, ip, created_at) SELECT 'user', ?, kind, version, ip, created_at FROM consents WHERE subject_type = 'application' AND subject_id = ? AND kind IN ('terms','privacy')", id, a.id);
+  await run(db, "INSERT INTO level_history (user_id, from_level, to_level, reason) VALUES (?, NULL, 'L0', '가입 승인')", id);
+  await run(db, 'INSERT INTO notifications (user_id, title, body, link) VALUES (?,?,?,?)', id, '마이챌린지에 오신 것을 환영합니다', '5분짜리 오리엔테이션을 마치면 챌린저(L1)가 되고, 마챌 단체카톡방 참여 방법을 안내해 드립니다.', '#/orientation');
+  if (form.referrer) {
+    const ref = await one(db, 'SELECT id FROM users WHERE nickname = ? OR email = ?', form.referrer, form.referrer);
+    if (ref) await run(db, 'INSERT INTO notifications (user_id, title, body) VALUES (?,?,?)', ref.id, '추천한 분이 가입했습니다', '온보딩을 마치고 챌린저가 되면 추천 포인트가 적립됩니다.');
+  }
+  await audit(db, staffId, 'application.approve', 'applications:' + a.id, { user_id: id, nickname });
+  return { id: a.id, mode: 'joined', user_id: id, name: a.name, email: a.email, nickname, nickname_changed: nickname !== want };
+}
+
+on('POST', '/admin/applications/:id', async ({ db, request, user, params, settings }) => {
   requireStaff(user); const b = await readJson(request);
   const a = await one(db, 'SELECT * FROM applications WHERE id = ?', params.id); if (!a) throw notfound();
-  if (b.decision === 'approve') { const code = inviteCode(); await run(db, "UPDATE applications SET status = 'approved', invite_code = ?, note = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?", code, str(b.note, 500), user.id, a.id); await audit(db, user.id, 'application.approve', 'applications:' + a.id); return { ok: true, invite_code: code, email: a.email }; }
-  if (b.decision === 'reject') { await run(db, "UPDATE applications SET status = 'rejected', note = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?", str(b.note, 500), user.id, a.id); await audit(db, user.id, 'application.reject', 'applications:' + a.id); return { ok: true }; }
+  if (b.decision === 'approve') {
+    if (a.status !== 'pending') throw bad('이미 처리한 신청입니다');
+    return { ok: true, ...(await approveApplication(db, a, user.id, str(b.note, 500))), chat: chatInfo(settings) };
+  }
+  if (b.decision === 'reject') { await run(db, "UPDATE applications SET status = 'rejected', password_hash = NULL, note = ?, decided_at = datetime('now'), decided_by = ? WHERE id = ?", str(b.note, 500), user.id, a.id); await audit(db, user.id, 'application.reject', 'applications:' + a.id); return { ok: true }; }
   throw bad('decision은 approve 또는 reject');
 });
 

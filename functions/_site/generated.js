@@ -1,5 +1,5 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 node scripts/build-site.mjs 를 실행하세요.
-export const ASSET_VERSION = "dfbd2d45";
+export const ASSET_VERSION = "503a4a51";
 export const ROUTES = [
  {
   "path": "/",
@@ -7,7 +7,7 @@ export const ROUTES = [
   "priority": 1,
   "title": "마이챌린지(마챌) | 함께 배우고 함께 도전하는 사이드프로젝트 커뮤니티",
   "description": "마이챌린지(마챌)는 정기모임에서 사업 아이디어와 시장, 트렌드, AI 활용, 사이드프로젝트를 함께 살펴보고, 관심이 맞는 사람끼리 학습그룹과 도전그룹을 만들어 성과와 수익에 도전하는 커뮤니티입니다.",
-  "h": "dd3a3d2fab3b"
+  "h": "c679c8d9cbd9"
  },
  {
   "path": "/about/",
@@ -42,7 +42,7 @@ export const ROUTES = [
   "priority": 0.8,
   "title": "회원 등급과 활동 포인트: 챌린저부터 마스터까지 | 마이챌린지(마챌)",
   "description": "마이챌린지 회원 등급은 돈으로 살 수 없고 실행 기록으로만 오릅니다. 게스트(L0)부터 마스터(L5)까지 각 등급의 조건과 할 수 있는 일, 그룹리더와 등급의 관계, 활동 포인트 기준과 하루 상한을 정리했습니다.",
-  "h": "4d2666cc4748",
+  "h": "bf916c41a22a",
   "md": "/levels/index.md"
  },
  {
@@ -60,7 +60,7 @@ export const ROUTES = [
   "priority": 0.8,
   "title": "자주 묻는 질문: 가입, 정기모임과 그룹, 출석, 수익목표, 회사·세금 | 마이챌린지(마챌)",
   "description": "마이챌린지 가입 절차와 비용, 정기모임과 학습·도전그룹, 그룹리더, 출석 체크와 경고·퇴출, 수익목표와 매출 확인, 회사 겸업과 개인정보, 탈퇴까지 자주 묻는 질문을 모았습니다.",
-  "h": "af483ecc39a0",
+  "h": "e6a0239d01a3",
   "md": "/faq/index.md"
  },
  {
@@ -68,8 +68,8 @@ export const ROUTES = [
   "lastmod": "2026-11-23",
   "priority": 0.8,
   "title": "회원 신청: 사이드프로젝트 커뮤니티 마이챌린지에 함께하기 | 마이챌린지(마챌)",
-  "description": "마이챌린지(마챌) 회원 신청 페이지입니다. 신청서를 보내면 운영진이 3일 안에 확인하고 초대 코드를 이메일로 보내 드립니다. 경력이나 실적은 심사 기준이 아닙니다.",
-  "h": "9db036f34b00"
+  "description": "마이챌린지(마챌) 회원 신청 페이지입니다. 신청서를 보내면 운영진이 3일 안에 확인하고, 승인되면 바로 가입이 끝납니다. 경력이나 실적은 심사 기준이 아닙니다.",
+  "h": "c8d50b658fd7"
  },
  {
   "path": "/guide/",
@@ -94,7 +94,7 @@ export const ROUTES = [
   "priority": 0.3,
   "title": "개인정보처리방침 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌)가 가입 신청과 회원 활동 과정에서 처리하는 개인정보의 항목, 목적, 보유 기간, 위탁과 국외 이전, 정보주체의 권리와 행사 방법, 안전성 확보 조치를 안내합니다.",
-  "h": "950d59b1c4ea"
+  "h": "ae4cbd8e3a9b"
  },
  {
   "path": "/terms/",
@@ -102,7 +102,7 @@ export const ROUTES = [
   "priority": 0.3,
   "title": "이용약관 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌) 홈페이지와 모임 이용에 관한 약관입니다. 가입과 등급, 정기모임과 그룹, 그룹리더, 출석 규칙과 그룹 퇴출, 수익목표, 회원의 의무와 금지 행위, 게시물 권리, 탈퇴와 이의 조정을 정합니다.",
-  "h": "bf196cafa970"
+  "h": "0f4aa8ee9618"
  },
  {
   "path": "/guide/side-project-community/",
@@ -110,7 +110,7 @@ export const ROUTES = [
   "priority": 0.7,
   "title": "사이드프로젝트 모임 고르는 법: 스터디, 팀 빌딩, 커뮤니티의 차이와 확인할 일곱 가지 | 마이챌린지",
   "description": "사이드프로젝트 모임은 스터디형, 팀 빌딩형, 커뮤니티형으로 나뉘고 맞는 사람이 다릅니다. 유형별 차이와 가입 전에 확인할 일곱 가지, 피해야 할 모임의 신호를 정리했습니다.",
-  "h": "a84498998800",
+  "h": "2784cd5e4c13",
   "md": "/guide/side-project-community/index.md",
   "image": {
    "loc": "/assets/img/act-networking.webp",
