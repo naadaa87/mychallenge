@@ -110,8 +110,8 @@ export const welcomeMessage = (r, chat) => [
   '회원 신청이 승인되어 가입이 끝났습니다. 함께하게 되어 반갑습니다.',
   '',
   `■ 로그인: ${location.origin}/app/#/login`,
-  r.temp_password ? `아이디: ${r.email}\n임시 비밀번호: ${r.temp_password}\n로그인한 뒤 내 정보 → 비밀번호 변경에서 꼭 바꿔 주세요.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`
-    : r.temp_pw ? `아이디: ${r.email}\n비밀번호는 승인할 때 알려 드린 임시 비밀번호입니다. 잊으셨으면 이 대화로 알려 주세요.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`
+  r.temp_password ? `아이디: ${r.email}\n임시 비밀번호: ${r.temp_password}\n처음 로그인하면 본인이 쓸 비밀번호를 정하는 화면이 나옵니다.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`
+    : r.temp_pw ? `아이디: ${r.email}\n처음 로그인할 때는 승인할 때 알려 드린 임시 비밀번호를 쓰고, 바로 본인 비밀번호를 정하면 됩니다. 임시 비밀번호를 잊으셨으면 이 대화로 알려 주세요.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`
     : `아이디는 신청서에 적은 이메일(${r.email}), 비밀번호는 신청할 때 정한 비밀번호입니다.${r.nickname ? `\n닉네임: ${r.nickname}` : ''}`,
   '로그인하면 5분짜리 오리엔테이션이 나옵니다. 마치면 챌린저(L1)가 되어 그룹에 참여할 수 있습니다.',
   ...(chat ? ['', `■ ${chat.name}: ${chat.url}`, `${chat.code ? `참여 코드: ${chat.code}\n` : ''}대화방 프로필 이름은 마챌 닉네임${r.nickname ? `(${r.nickname})` : ''}으로 맞춰 주세요. 정기모임 일정과 새 그룹 소식을 이곳에서 알려 드립니다.`] : []),

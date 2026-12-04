@@ -99,6 +99,28 @@ await wait(600);
 const kin2 = await kget('/admin/kpi/summary?range=7');
 ok(kin2.cards.find(c => c.key === 'views').value === kin.cards.find(c => c.key === 'views').value + 1, '페이지를 열면 바로 페이지뷰가 1 늘어난다');
 
+// 비밀번호 없이 신청 → 승인(임시 비밀번호) → 처음 로그인하면 비밀번호 정하기 화면
+{
+  const em = `later${Date.now()}@test.kr`;
+  await fetch(BASE + '/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: '나중', email: em, nickname: '나중' + String(Date.now()).slice(-5), age: 30, consent_terms: true, consent_privacy: true }) });
+  const adm = (await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@machal.kr', password: 'adminpass1' }) })).headers.getSetCookie().find(c => c.startsWith('machal_session=')).match(/=([^;]+)/)[1];
+  const pend = await (await fetch(BASE + '/api/admin/applications?status=pending', { headers: { cookie: 'machal_session=' + adm } })).json();
+  const ap = pend.find(a => a.email === em);
+  const r = await (await fetch(BASE + `/api/admin/applications/${ap.id}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: 'machal_session=' + adm }, body: JSON.stringify({ decision: 'approve' }) })).json();
+  await go(BASE + '/app/#/login');
+  await ev(`fetch('/api/auth/logout', { method: 'POST' })`);
+  await ev(`fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: '${em}', password: '${r.temp_password}' }) }).then(r => r.status)`);
+  await go(BASE + '/app/?fresh=1#/dashboard');
+  await wait(1000);
+  ok(await ev(`location.hash === '#/set-password' && document.body.innerText.includes('비밀번호 정하기')`), '임시 비밀번호로 들어오면 비밀번호 정하기 화면으로 간다');
+  await ev(`(() => { const f = document.querySelector('[data-form=setpw]'); f.next.value = 'mynewpass1'; f.confirm.value = 'mynewpass1'; f.querySelector('button[type=submit]').click(); })()`);
+  await wait(1200);
+  ok(await ev(`location.hash === '#/onboarding'`), '비밀번호를 정하면 오리엔테이션으로 넘어간다');
+  const relog = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em, password: 'mynewpass1' }) });
+  ok(relog.status === 200, '직접 정한 비밀번호로 로그인된다');
+  await ev(`fetch('/api/auth/logout', { method: 'POST' })`);
+}
+
 ws.close(); chrome.kill();
 if (fails.length) { console.log(`\n실패 ${fails.length}건`); process.exit(1); }
 console.log('\n공개 사이트 동작 점검 통과 ✔');

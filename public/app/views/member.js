@@ -69,6 +69,22 @@ export async function chat() {
   return { html, mount(root) { bindChat(root); bindActions(root, chatActions()); } };
 }
 
+// 임시 비밀번호로 처음 로그인했을 때 본인 비밀번호 정하기
+export async function setPassword({ me }) {
+  const html = `<div class="wrap auth"><div class="card" style="max-width:460px;margin:0 auto"><h2>비밀번호 정하기</h2>
+    <p class="muted small">${esc(me.nickname)}님, 환영합니다. 지금은 임시 비밀번호로 들어오셨습니다. 앞으로 쓸 비밀번호를 정해 주세요. 아이디는 <b>${esc(me.email)}</b>입니다.</p>
+    <form class="form" data-form="setpw">${field('새 비밀번호 (8자 이상)', input('next', { type: 'password', required: true }))}${field('새 비밀번호 확인', input('confirm', { type: 'password', required: true }))}
+    <div class="form-error error"></div><button class="btn primary block" type="submit">비밀번호 저장</button></form></div></div>`;
+  return { html, mount(root) {
+    root.querySelectorAll('input[type=password]').forEach(i => i.setAttribute('autocomplete', 'new-password'));
+    bindForms(root, { async setpw(d) {
+      if ((d.next || '').length < 8) throw new Error('비밀번호는 8자 이상이어야 합니다');
+      if (d.next !== d.confirm) throw new Error('비밀번호 확인이 맞지 않습니다');
+      await post('/me/password/set', d); await state.refreshMe(); toast('비밀번호를 저장했습니다'); go(state.me && !state.me.onboarded ? '#/onboarding' : '#/dashboard');
+    } });
+  } };
+}
+
 export async function onboarding({ me }) {
   if (me.onboarded) { go('#/dashboard'); return ''; }
   const html = `<div class="wrap page" style="max-width:720px">

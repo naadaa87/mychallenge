@@ -140,8 +140,10 @@ on('POST', '/apply', async ({ db, request, settings }) => {
   const age = Number(String(b.age ?? '').trim());
   if (!String(b.age ?? '').trim() || !Number.isInteger(age) || age < 1 || age > 120) throw bad('나이를 숫자로 적어 주세요');
   if (age < 14) throw bad('만 14세 미만은 회원 신청을 할 수 없습니다');
-  if (String(b.password || '').length < 8) throw bad('비밀번호는 8자 이상으로 정해 주세요');
-  if (b.password2 != null && b.password2 !== b.password) throw bad('비밀번호 확인이 맞지 않습니다');
+  // 비밀번호는 선택: 미리 정하면 승인 즉시 그 비밀번호로, 비워 두면 임시 비밀번호로 로그인한 뒤 본인이 정한다
+  const pw = String(b.password || '');
+  if (pw && pw.length < 8) throw bad('비밀번호는 8자 이상으로 정해 주세요');
+  if (pw && b.password2 != null && b.password2 !== pw) throw bad('비밀번호 확인이 맞지 않습니다');
   if (!b.consent_terms) throw bad('이용약관에 동의해야 신청할 수 있습니다');
   if (!b.consent_privacy) throw bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다');
   const nickname = await checkNickname(db, b.nickname);
@@ -154,7 +156,7 @@ on('POST', '/apply', async ({ db, request, settings }) => {
   form.age = age;
   for (const k of ['region', 'job', 'interests', 'interest_other', 'want_group', 'project_idea', 'strengths', 'referrer', 'question']) form[k] = str(b[k], 1000);
   if (!String(form.interests || '').split(',').includes('etc')) form.interest_other = null;
-  const id = await insert(db, 'INSERT INTO applications (name, email, phone, form, password_hash) VALUES (?,?,?,?,?)', str(b.name, 50), b.email.toLowerCase(), str(b.phone, 30), J(form), await hashPassword(String(b.password)));
+  const id = await insert(db, 'INSERT INTO applications (name, email, phone, form, password_hash) VALUES (?,?,?,?,?)', str(b.name, 50), b.email.toLowerCase(), str(b.phone, 30), J(form), pw ? await hashPassword(pw) : null);
   await recordConsents(db, request, 'application', id, ['terms', 'privacy']);
   await notifyStaff(db, '새 가입 신청', `${b.name}님이 지원했습니다.`, '#/admin/applications');
   return { ok: true, id };
@@ -329,13 +331,29 @@ on('POST', '/me/onboarding', async ({ db, settings, request, user }) => {
   return { ok: true };
 });
 
+// 임시 비밀번호로 처음 로그인한 회원이 본인 비밀번호를 정한다 (지금 비밀번호를 다시 묻지 않는다)
+on('POST', '/me/password/set', async ({ db, request, user }) => {
+  requireUser(user);
+  if (!user.must_set_password) throw bad('이미 비밀번호를 정했습니다. 바꾸려면 내 정보 → 비밀번호 변경을 이용해 주세요');
+  const b = await readJson(request);
+  const next = String(b.next || '');
+  if (next.length < 8) throw bad('비밀번호는 8자 이상이어야 합니다');
+  if (b.confirm != null && b.confirm !== next) throw bad('비밀번호 확인이 맞지 않습니다');
+  const row = await one(db, 'SELECT password_hash FROM users WHERE id = ?', user.id);
+  if (await verifyPassword(next, row.password_hash)) throw bad('임시 비밀번호와 다른 비밀번호를 정해 주세요');
+  await run(db, 'UPDATE users SET password_hash = ?, must_set_password = 0 WHERE id = ?', await hashPassword(next), user.id);
+  const t = getCookie(request, COOKIE);
+  await run(db, 'DELETE FROM sessions WHERE user_id = ? AND token <> ?', user.id, t || '');
+  return { ok: true };
+});
+
 on('PUT', '/me/password', async ({ db, request, user }) => {
   requireUser(user);
   const b = await readJson(request);
   const row = await one(db, 'SELECT password_hash FROM users WHERE id = ?', user.id);
   if (!(await verifyPassword(String(b.current || ''), row.password_hash))) throw bad('지금 비밀번호가 맞지 않습니다');
   if (String(b.next || '').length < 8) throw bad('새 비밀번호는 8자 이상이어야 합니다');
-  await run(db, 'UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(String(b.next)), user.id);
+  await run(db, 'UPDATE users SET password_hash = ?, must_set_password = 0 WHERE id = ?', await hashPassword(String(b.next)), user.id);
   const t = getCookie(request, COOKIE);
   await run(db, 'DELETE FROM sessions WHERE user_id = ? AND token <> ?', user.id, t || '');
   return { ok: true };
@@ -709,8 +727,8 @@ async function approveApplication(db, a, staffId, note = null) {
   const want = String(form.nickname || a.name || '회원').trim();
   let nickname = want;
   for (let i = 2; await one(db, "SELECT id FROM users WHERE lower(nickname) = lower(?) AND status != 'removed'", nickname); i++) nickname = `${[...want].slice(0, 17).join('')}${i}`;
-  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests) VALUES (?,?,?,?,?,'L0',?)",
-    a.email, hash, a.name, nickname, a.phone, str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200));
+  const id = await insert(db, "INSERT INTO users (email, password_hash, name, nickname, phone, level, interests, must_set_password) VALUES (?,?,?,?,?,'L0',?,?)",
+    a.email, hash, a.name, nickname, a.phone, str(String(form.interests || '').split(',').filter(k => FIELDS[k]).join(','), 200), tempPassword ? 1 : 0);
   await run(db, `UPDATE applications SET status = 'joined', password_hash = NULL, invite_code = NULL, note = COALESCE(?, note), ${decided} WHERE id = ?`, note, staffId, a.id);
   // 신청서에서 받은 동의(이용약관·개인정보)를 회원 기록으로 옮긴다
   await run(db, "INSERT INTO consents (subject_type, subject_id, kind, version, ip, created_at) SELECT 'user', ?, kind, version, ip, created_at FROM consents WHERE subject_type = 'application' AND subject_id = ? AND kind IN ('terms','privacy')", id, a.id);
@@ -758,7 +776,7 @@ on('POST', '/admin/users/:id', async ({ db, request, user, params }) => {
   let temp_password = null;
   if (b.temp_password) {
     temp_password = 'mc' + randomToken(4);
-    await run(db, 'UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(temp_password), target.id);
+    await run(db, 'UPDATE users SET password_hash = ?, must_set_password = 1 WHERE id = ?', await hashPassword(temp_password), target.id);
     await run(db, 'DELETE FROM sessions WHERE user_id = ?', target.id);
     await notify(db, target.id, '임시 비밀번호가 발급됐습니다', '로그인한 뒤 내 정보에서 비밀번호를 바꿔 주세요.', '#/me');
   }

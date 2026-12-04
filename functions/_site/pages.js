@@ -94,7 +94,7 @@ export const FAQ = [
     ['마이챌린지는 강의나 코칭을 판매하나요?', '판매하지 않습니다. 마이챌린지는 돈 버는 법을 파는 곳이 아니라 사이드프로젝트를 직접 해 보려는 사람들이 모이는 커뮤니티입니다. 수익을 보장하거나 금액을 약속하지 않고, 회원에게서 출자금이나 투자금을 받지 않으며, 회원 사이의 투자 권유와 다단계, 외부 유료 강의 모집을 금지합니다.'],
     ['일반 스터디 모임이나 팀 빌딩 서비스와는 무엇이 다른가요?', '정기모임에서 사람과 정보를 먼저 만나고, 그 안에서 학습그룹(스터디)과 도전그룹(프로젝트)이 만들어진다는 점이 다릅니다. 그룹은 운영진이 승인한 그룹리더가 열고, 목표와 출석 규칙을 먼저 공개하며, 모임마다 출석 코드로 출석을 확인하고 한 일과 성과를 홈페이지에 기록합니다. 잘된 그룹뿐 아니라 목표에 닿지 못한 그룹과 멈춘 그룹의 결과도 함께 공개합니다.'],
     ['누가 가입할 수 있나요?', '사이드프로젝트를 실제로 해 보려는 직장인, 프리랜서, 자영업자, 학생 모두 신청할 수 있습니다. 경력이나 실적은 심사 기준이 아닙니다. 다만 쓸 수 있는 시간을 솔직하게 적어 주셔야 하고, 수익을 보장하지 않는다는 원칙에 동의해야 합니다. 만 14세 미만은 가입할 수 없습니다.'],
-    ['가입 절차는 어떻게 되나요?', '회원 신청서에서 아이디로 쓸 이메일과 비밀번호를 정해 보내면, 운영진이 3일 안에 확인합니다. 승인되면 바로 가입이 끝나고, 로그인 주소와 마챌 단체카톡방 링크를 안내해 드립니다. 로그인해서 5분 정도 걸리는 오리엔테이션(원칙 확인 3문항)을 마치면 챌린저(L1)가 되고, 바로 그룹에 참여할 수 있습니다.'],
+    ['가입 절차는 어떻게 되나요?', '회원 신청서를 보내면 운영진이 3일 안에 확인합니다. 아이디는 신청서의 이메일이고, 비밀번호는 신청할 때 미리 정하거나 승인 뒤 처음 로그인할 때 정할 수 있습니다. 승인되면 바로 가입이 끝나고, 로그인 주소와 마챌 단체카톡방 링크를 안내해 드립니다. 로그인해서 5분 정도 걸리는 오리엔테이션(원칙 확인 3문항)을 마치면 챌린저(L1)가 되고, 바로 그룹에 참여할 수 있습니다.'],
     ['비용이 드나요?', '회원 신청과 오리엔테이션에는 비용이 들지 않습니다. 정기 멤버십이나 모임 참가비를 받게 되면 금액과 환불 기준을 모집 공지에 숫자로 적어 미리 안내합니다. "전액 환급", "사실상 무료" 같은 표현은 쓰지 않습니다.'],
     ['사이드프로젝트를 해 본 적이 전혀 없어도 되나요?', '괜찮습니다. 처음에는 정기모임에 나와 이야기를 듣고, 학습그룹에서 한 분야를 함께 공부하는 것부터 시작하면 됩니다. 자기 자산 진단으로 내가 가진 기술과 경험을 정리해 두면 맞는 도전그룹을 찾기 쉽습니다.'],
     ['이미 혼자 하고 있는 프로젝트가 있어도 가입할 수 있나요?', '가입할 수 있습니다. 개인 브랜드처럼 혼자 하는 편이 나은 프로젝트도 있습니다. 그런 경우에도 정기모임과 학습그룹에서 정보를 얻고, 혼자 하는 프로젝트의 진행을 커뮤니티에 나누면서 도움을 받을 수 있습니다.'],
@@ -605,8 +605,8 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
         <label class="f"><span>이메일 <i>*</i></span><input name="email" type="email" required autocomplete="email" placeholder="example@email.com"><small>이 이메일이 회원 아이디가 됩니다. 가입하고 로그인할 때 이 이메일을 씁니다</small></label>
       </div>
       <div class="f-row">
-        <label class="f"><span>비밀번호 <i>*</i></span><input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8자 이상"><small>승인되면 이메일과 이 비밀번호로 바로 로그인합니다</small></label>
-        <label class="f"><span>비밀번호 확인 <i>*</i></span><input name="password2" type="password" required minlength="8" autocomplete="new-password" placeholder="한 번 더 입력"></label>
+        <label class="f"><span>비밀번호 (선택)</span><input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="8자 이상"><small>미리 정하면 승인되자마자 이 비밀번호로 로그인합니다. 비워 두면 승인 안내와 함께 임시 비밀번호를 보내 드리고, 처음 로그인할 때 직접 정합니다</small></label>
+        <label class="f"><span>비밀번호 확인</span><input name="password2" type="password" minlength="8" autocomplete="new-password" placeholder="한 번 더 입력"></label>
       </div>
       <label class="f"><span>닉네임 <i>*</i></span><input name="nickname" required maxlength="20" autocomplete="nickname" placeholder="모임과 커뮤니티에서 불릴 이름 (2~20자)"><small>회원 공간과 단체카톡방에서 이 이름으로 불립니다. 가입한 뒤에도 내 정보에서 바꿀 수 있습니다</small></label>
       <div class="f-row">
@@ -632,7 +632,7 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
     <fieldset class="consent"><legend>동의</legend>
       <div class="privacy-summary">
         <b>개인정보 수집·이용 안내</b>
-        <dl><dt>목적</dt><dd>가입 심사, 회원 계정 만들기, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일(회원 아이디), 비밀번호(암호화해 저장), 닉네임, 나이 (선택) 활동 지역, 연락처, 추천인, 하는 일, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
+        <dl><dt>목적</dt><dd>가입 심사, 회원 계정 만들기, 신청 관련 연락</dd><dt>항목</dt><dd>(필수) 이름, 이메일(회원 아이디), 닉네임, 나이 (선택) 비밀번호(암호화해 저장), 활동 지역, 연락처, 추천인, 하는 일, 관심 분야, 신청서 답변</dd><dt>보유 기간</dt><dd>가입하면 회원 정보로 옮겨 탈퇴 시까지, 가입하지 않으면 처리 후 6개월이 지나면 파기</dd></dl>
         <p>동의하지 않을 수 있으며, 이 경우 회원 신청을 할 수 없습니다. 자세한 내용은 <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a>을 확인해 주세요.</p>
       </div>
       <label class="chk chk-block"><input type="checkbox" name="consent_terms" required><span><a href="/terms/" target="_blank" rel="noopener">이용약관</a>에 동의합니다. <i>(필수)</i></span></label>
@@ -645,7 +645,7 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
   <div class="apply-done" hidden>
     <h2>신청서를 받았습니다</h2>
     <p>운영진이 3일 안에 확인합니다. 승인되면 <b>바로 가입이 끝나고</b>, 신청서에 적은 연락처나 이메일로 로그인 주소와 마챌 단체카톡방 링크를 보내 드립니다.</p>
-    <p>승인된 뒤에는 신청서의 이메일과 방금 정한 비밀번호로 <a href="/app/#/login">로그인</a>하면 됩니다. 기다리는 동안 <a href="/goals/">수익목표</a>나 <a href="/guide/">가이드</a>를 읽어 보셔도 좋습니다.</p>
+    <p>비밀번호를 정하셨다면 승인된 뒤 신청서의 이메일과 그 비밀번호로 <a href="/app/#/login">로그인</a>하면 됩니다. 정하지 않으셨다면 안내로 받은 임시 비밀번호로 로그인한 뒤 바로 직접 정합니다. 기다리는 동안 <a href="/goals/">수익목표</a>나 <a href="/guide/">가이드</a>를 읽어 보셔도 좋습니다.</p>
   </div>
 </div>
 <aside class="side apply-side">
@@ -655,7 +655,7 @@ ${h.cta('궁금한 게 풀렸다면', '신청서는 10분이면 씁니다. 경�
     <li>참여한 그룹의 모임에 나오고, 그룹의 출석 규칙을 지킵니다</li>
     <li>회원끼리 투자 권유, 다단계, 유료 강의 모집은 할 수 없습니다</li>
   </ul></div>
-  <div class="side-box"><b>승인 안내를 받았다면</b><p class="small">신청서에 적은 이메일과 신청할 때 정한 비밀번호로 로그인하세요.</p><a class="btn btn-line" href="/app/#/login">로그인</a><p class="small muted" style="margin:10px 0 0">예전에 초대 코드를 받은 분은 <a href="/app/#/register">초대 코드로 가입</a>에서 계정을 만들 수 있습니다.</p></div>
+  <div class="side-box"><b>승인 안내를 받았다면</b><p class="small">신청서에 적은 이메일과, 신청할 때 정한 비밀번호(또는 안내받은 임시 비밀번호)로 로그인하세요.</p><a class="btn btn-line" href="/app/#/login">로그인</a><p class="small muted" style="margin:10px 0 0">예전에 초대 코드를 받은 분은 <a href="/app/#/register">초대 코드로 가입</a>에서 계정을 만들 수 있습니다.</p></div>
 </aside>
 </div>`,
   });

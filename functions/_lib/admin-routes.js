@@ -56,6 +56,7 @@ export const MIGRATIONS = [
   ['2026-11-24-sessions-ua', 'ALTER TABLE sessions ADD COLUMN ua TEXT'],
   // v2.5 승인하면 바로 가입: 신청서에서 비밀번호를 받는다
   ['2026-12-04-applications-password', 'ALTER TABLE applications ADD COLUMN password_hash TEXT'],
+  ['2026-12-04-users-must-set-password', 'ALTER TABLE users ADD COLUMN must_set_password INTEGER NOT NULL DEFAULT 0'],
 ];
 export async function runMigrations(db) {
   const done = new Set((await all(db, 'SELECT id FROM schema_migrations')).map(r => r.id));
@@ -274,12 +275,13 @@ export function registerAdminRoutes(on, h) {
     const rows = await all(db, `SELECT a.*, CAST(julianday('now') - julianday(a.created_at) AS INTEGER) AS waiting_days,
       (SELECT COUNT(*) FROM admin_notes n WHERE n.ref_type = 'application' AND n.ref_id = a.id) AS notes,
       (SELECT u.nickname FROM users u WHERE u.email = a.email) AS nickname,
-      NOT EXISTS (SELECT 1 FROM consents c WHERE c.subject_type = 'application' AND c.subject_id = a.id AND c.kind = 'terms') AS old_form
+      (SELECT u.must_set_password FROM users u WHERE u.email = a.email) AS temp_pw
       FROM applications a WHERE a.status = ? AND (a.name LIKE ? OR a.email LIKE ?) ORDER BY a.created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT 300`, status, like, like);
     const chat = chatInfo(settings);
     // 비밀번호 해시는 화면에 보내지 않는다. legacy: 예전 방식(초대 코드) 신청서
     // temp_pw: 예전 신청서를 임시 비밀번호로 가입시킨 경우 (안내문 문구가 달라진다)
-    return rows.map(({ password_hash, old_form, ...r }) => ({ ...r, legacy: !password_hash && r.status === 'pending', temp_pw: !!old_form && r.status === 'joined' && !r.invite_code, form: parseJ(r.form, {}), chat }));
+    // no_pw: 비밀번호를 정하지 않은 신청서(승인하면 임시 비밀번호). temp_pw: 아직 임시 비밀번호를 쓰는 회원
+    return rows.map(({ password_hash, ...r }) => ({ ...r, legacy: !password_hash && r.status === 'pending', temp_pw: !!r.temp_pw && r.status === 'joined', form: parseJ(r.form, {}), chat }));
   });
   on('POST', '/admin/applications/bulk', async ({ db, request, user, settings }) => {
     requireStaff(user); const b = await readJson(request);

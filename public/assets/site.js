@@ -166,8 +166,8 @@
       if (!d.age || !Number.isInteger(age) || age < 1 || age > 120) return bad('나이를 숫자로 적어 주세요', 'age');
       if (age < 14) return bad('만 14세 미만은 회원 신청을 할 수 없습니다', 'age');
       if ((d.interests || []).includes('etc') && !d.interest_other) return bad('기타 관심 분야를 적어 주세요', 'interest_other');
-      if ((d.password || '').length < 8) return bad('비밀번호는 8자 이상으로 정해 주세요', 'password');
-      if (d.password !== d.password2) return bad('비밀번호 확인이 맞지 않습니다', 'password2');
+      if (d.password && d.password.length < 8) return bad('비밀번호는 8자 이상으로 정해 주세요', 'password');
+      if ((d.password || d.password2) && d.password !== d.password2) return bad('비밀번호 확인이 맞지 않습니다', 'password2');
       if (!d.consent_terms) return bad('이용약관에 동의해야 신청할 수 있습니다', 'consent_terms');
       if (!d.consent_privacy) return bad('개인정보 수집·이용에 동의해야 신청할 수 있습니다', 'consent_privacy');
       d.interests = (d.interests || []).join(',');

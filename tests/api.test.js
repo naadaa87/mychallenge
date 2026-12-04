@@ -906,6 +906,27 @@ console.log('v1.3 이용 통계·KPI ok');
   ok((await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.id === o3.id).legacy, 'legacy pending flagged');
   const o3d = await expectOk(c.post(`/admin/applications/${o3.id}`, { decision: 'approve' }, { as: 'admin' }));
   ok(o3d.mode === 'joined' && o3d.temp_password, 'legacy pending joined with temp password');
+  // 비밀번호를 비워 두고 신청 → 승인하면 임시 비밀번호 → 처음 로그인하면 본인이 정한다
+  await expectOk(c.post('/apply', { name: '나중비번', email: 'later@test.kr', nickname: '나중비번', age: 30, consent_terms: true, consent_privacy: true }));
+  const lt = (await expectOk(c.get('/admin/applications?status=pending', { as: 'admin' }))).find(a => a.email === 'later@test.kr');
+  ok(lt.legacy, 'application without password flagged');
+  const ltd = await expectOk(c.post(`/admin/applications/${lt.id}`, { decision: 'approve' }, { as: 'admin' }));
+  ok(ltd.mode === 'joined' && /^mc[0-9a-f]{8}$/.test(ltd.temp_password), 'temp password issued on approval');
+  ok((await expectOk(c.get('/admin/applications?status=joined', { as: 'admin' }))).find(a => a.id === lt.id).temp_pw, 'joined list shows member still on temp password');
+  await expectOk(c.post('/auth/login', { email: 'later@test.kr', password: ltd.temp_password }, { as: 'lt' }));
+  eq((await expectOk(c.get('/me', { as: 'lt' }))).must_set_password, 1, 'must set own password');
+  await expectFail(c.post('/me/password/set', { next: 'short', confirm: 'short' }, { as: 'lt' }), 400, 'own password too short');
+  await expectFail(c.post('/me/password/set', { next: 'mypassword1', confirm: 'mypassword2' }, { as: 'lt' }), 400, 'own password confirm');
+  await expectFail(c.post('/me/password/set', { next: ltd.temp_password, confirm: ltd.temp_password }, { as: 'lt' }), 400, 'cannot keep temp password');
+  await expectOk(c.post('/me/password/set', { next: 'mypassword1', confirm: 'mypassword1' }, { as: 'lt' }));
+  eq((await expectOk(c.get('/me', { as: 'lt' }))).must_set_password, 0, 'flag cleared');
+  await expectFail(c.post('/me/password/set', { next: 'mypassword9', confirm: 'mypassword9' }, { as: 'lt' }), 400, 'set only once');
+  await expectOk(c.post('/auth/login', { email: 'later@test.kr', password: 'mypassword1' }, { as: 'lt2' }));
+  // 운영진이 임시 비밀번호를 다시 발급해도 처음 로그인 때 본인이 정한다
+  const reissue = await expectOk(c.post(`/admin/users/${ltd.user_id}`, { temp_password: true }, { as: 'admin' }));
+  await expectOk(c.post('/auth/login', { email: 'later@test.kr', password: reissue.temp_password }, { as: 'lt3' }));
+  eq((await expectOk(c.get('/me', { as: 'lt3' }))).must_set_password, 1, 'reissued temp password requires own password');
+  await expectFail(c.post('/apply', { name: 'x', email: 'pwbad@test.kr', nickname: '비번짧음', age: 30, password: 'short', consent_terms: true, consent_privacy: true }), 400, 'short password still refused when given');
   // 이미 가입한 이메일로는 다시 신청할 수 없다
   await expectFail(c.post('/apply', { name: '또', email: 'legacy@test.kr', nickname: '또신청', age: 30, password: 'password1', password2: 'password1', consent_terms: true, consent_privacy: true }), 400, 'member email cannot apply again');
   // 반려하면 비밀번호를 지운다
@@ -919,6 +940,6 @@ console.log('v1.3 이용 통계·KPI ok');
   eq((await expectOk(c.get('/me', { as: 'nn' }))).nickname, '아침러너', 'nickname changed');
   await expectOk(c.put('/me/profile', { nickname: '아침러너', phone: '010-1111-2222' }, { as: 'nn' }));
   ok((await expectOk(c.get('/admin/audit?action=nickname.change', { as: 'admin' }))).rows.length === 3, 'nickname changes audited (unchanged nickname not logged)');
-  console.log('v2.4.1 닉네임 · v2.5 승인하면 바로 가입 ok');
+  console.log('v2.4.1 닉네임 · v2.5 승인하면 바로 가입 · 비밀번호 나중에 정하기 ok');
 }
 console.log('\nAPI 전체 흐름 테스트 통과 ✔');

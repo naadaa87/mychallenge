@@ -16,7 +16,7 @@ const routes = [
   ['/', pub.home, 'any'], ['/levels', pub.toSite('/levels/'), 'any'], ['/apply', pub.toSite('/apply/'), 'any'], ['/apply/done', pub.toSite('/apply/'), 'any'],
   ['/login', pub.login, 'guest'], ['/register', pub.register, 'guest'], ['/setup', pub.setup, 'any'],
   // 회원
-  ['/onboarding', member.onboarding, 'user'], ['/chat', member.chat, 'user'], ['/dashboard', member.dashboard, 'user'], ['/me', member.me, 'user'], ['/me/points', member.points, 'user'], ['/me/asset', member.assetDiag, 'user'], ['/me/leader', member.leader, 'user'], ['/notifications', member.notifications, 'user'],
+  ['/set-password', member.setPassword, 'user'], ['/onboarding', member.onboarding, 'user'], ['/chat', member.chat, 'user'], ['/dashboard', member.dashboard, 'user'], ['/me', member.me, 'user'], ['/me/points', member.points, 'user'], ['/me/asset', member.assetDiag, 'user'], ['/me/leader', member.leader, 'user'], ['/notifications', member.notifications, 'user'],
   ['/groups', group.board, 'user'], ['/groups/new', group.create, 'user'], ['/groups/:id', group.space, 'user'], ['/groups/:id/:tab', group.space, 'user'], ['/groups/:id/sessions/:sid', group.session, 'user'],
   // 예전 주소(알림 링크 등)는 그룹으로 보낸다
   ['/challenges', group.legacy, 'user'], ['/challenges/:id', group.legacy, 'user'], ['/challenges/:id/:x', group.legacy, 'user'], ['/settlements/:id', group.legacy, 'user'],
@@ -99,7 +99,10 @@ async function route() {
   if (m.auth === 'user' && !me) { sessionStorage.setItem('machal_after_login', location.hash); location.hash = '#/login'; return; }
   if (m.auth === 'staff' && (!me || me.role !== 'staff')) { toast('운영진만 들어갈 수 있는 화면입니다', true); location.hash = me ? '#/dashboard' : '#/login'; return; }
   if (m.auth === 'guest' && me) { location.hash = '#/dashboard'; return; }
-  if (me && !me.onboarded && path !== '/onboarding' && m.auth !== 'any') { location.hash = '#/onboarding'; return; }
+  // 임시 비밀번호로 들어온 회원은 먼저 본인 비밀번호를 정한다
+  if (me && me.must_set_password && path !== '/set-password' && m.auth !== 'any') { location.hash = '#/set-password'; return; }
+  if (me && !me.must_set_password && path === '/set-password') { location.hash = '#/dashboard'; return; }
+  if (me && !me.onboarded && path !== '/onboarding' && path !== '/set-password' && m.auth !== 'any') { location.hash = '#/onboarding'; return; }
   root.innerHTML = `<div class="loading"><div class="spinner"></div>불러오는 중</div>`;
   try {
     const out = await m.view({ params: m.params, query, me, path });

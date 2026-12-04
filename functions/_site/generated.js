@@ -1,5 +1,5 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 node scripts/build-site.mjs 를 실행하세요.
-export const ASSET_VERSION = "503a4a51";
+export const ASSET_VERSION = "634f67da";
 export const ROUTES = [
  {
   "path": "/",
@@ -60,7 +60,7 @@ export const ROUTES = [
   "priority": 0.8,
   "title": "자주 묻는 질문: 가입, 정기모임과 그룹, 출석, 수익목표, 회사·세금 | 마이챌린지(마챌)",
   "description": "마이챌린지 가입 절차와 비용, 정기모임과 학습·도전그룹, 그룹리더, 출석 체크와 경고·퇴출, 수익목표와 매출 확인, 회사 겸업과 개인정보, 탈퇴까지 자주 묻는 질문을 모았습니다.",
-  "h": "e6a0239d01a3",
+  "h": "64bb2c68bd9a",
   "md": "/faq/index.md"
  },
  {
@@ -69,7 +69,7 @@ export const ROUTES = [
   "priority": 0.8,
   "title": "회원 신청: 사이드프로젝트 커뮤니티 마이챌린지에 함께하기 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌) 회원 신청 페이지입니다. 신청서를 보내면 운영진이 3일 안에 확인하고, 승인되면 바로 가입이 끝납니다. 경력이나 실적은 심사 기준이 아닙니다.",
-  "h": "c8d50b658fd7"
+  "h": "04ef8b2f492c"
  },
  {
   "path": "/guide/",
@@ -94,7 +94,7 @@ export const ROUTES = [
   "priority": 0.3,
   "title": "개인정보처리방침 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌)가 가입 신청과 회원 활동 과정에서 처리하는 개인정보의 항목, 목적, 보유 기간, 위탁과 국외 이전, 정보주체의 권리와 행사 방법, 안전성 확보 조치를 안내합니다.",
-  "h": "ae4cbd8e3a9b"
+  "h": "719cdfbb60b7"
  },
  {
   "path": "/terms/",
@@ -102,7 +102,7 @@ export const ROUTES = [
   "priority": 0.3,
   "title": "이용약관 | 마이챌린지(마챌)",
   "description": "마이챌린지(마챌) 홈페이지와 모임 이용에 관한 약관입니다. 가입과 등급, 정기모임과 그룹, 그룹리더, 출석 규칙과 그룹 퇴출, 수익목표, 회원의 의무와 금지 행위, 게시물 권리, 탈퇴와 이의 조정을 정합니다.",
-  "h": "0f4aa8ee9618"
+  "h": "777a5185c36e"
  },
  {
   "path": "/guide/side-project-community/",

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   has_business INTEGER NOT NULL DEFAULT 0,
   interests TEXT,                            -- 쉼표 구분 S-01~S-06
   bio TEXT,
+  must_set_password INTEGER NOT NULL DEFAULT 0, -- 임시 비밀번호로 만든 계정: 처음 로그인하면 본인이 비밀번호를 정한다
   onboarded INTEGER NOT NULL DEFAULT 0,
   asset_diag TEXT,                           -- JSON, 자기 자산 진단
   can_lead INTEGER NOT NULL DEFAULT 0,       -- 운영진이 승인한 그룹리더 (v2.0)

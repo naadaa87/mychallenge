@@ -78,6 +78,7 @@ async function route() {
   }
   const me = state.me;
   if (!me) return loginView();
+  if (me.must_set_password) { location.href = '/app/#/set-password'; return; } // 임시 비밀번호면 먼저 본인 비밀번호를 정한다
   if (me.role !== 'staff') return notStaffView();
   const { parts, query, path } = parse();
   if (parts[0] === 'login') { location.replace('#/'); return; }
